@@ -1,0 +1,22 @@
+# 本地临时产物，不纳入版本控制
+work/
+outputs/
+
+# 本机备份、历史截图和测试记录
+docs/reports/
+docs/reviews/
+prototype/
+dist/*-v0.0.13.apk
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+*.bundle
+*.log
+*.zip
+.env
+.env.*
+!.env.example
+supabase/.temp/
+supabase/.branches/

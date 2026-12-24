@@ -1,0 +1,40 @@
+input[data-units]{
+  cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,#936548 50%),linear-gradient(135deg,#936548 50%,transparent 50%)!important;
+  background-position:right 16px center,right 11px center!important;
+  background-size:5px 5px!important;
+  background-repeat:no-repeat!important;
+  padding-right:26px!important;
+  text-overflow:ellipsis;
+}
+.unit-actions{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.unit-actions button{margin:0}
+.unit-wheel[hidden]{display:none}
+
+input[data-pad]{cursor:pointer;caret-color:transparent;appearance:textfield}
+input[data-pad]::-webkit-inner-spin-button{display:none}
+.number-pad section{padding:0 12px max(14px,env(safe-area-inset-bottom));background:linear-gradient(125deg,#faf3e9,#f4ece5 70%,#f4dedb)}
+.number-pad header{background:none;padding:21px 6px 7px}
+.number-pad h3{font-size:15px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pad-readout{display:flex;align-items:baseline;justify-content:flex-end;flex-wrap:wrap;gap:6px;padding:2px 9px 12px;font-size:13px;color:#835737}
+.pad-readout output{font:700 clamp(25px,8vw,34px)/1.22 system-ui;font-variant-numeric:tabular-nums;color:#4b3525;border-radius:7px;padding:0 5px}
+.pad-readout .empty{color:#8c7867;font-size:22px}
+.pad-readout .selected{background:#e4e9d6;color:#426245}
+.pad-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pad-keys button{
+  height:clamp(42px,7.3dvh,63px);background:#fffdf8;border:1px solid #eadccb;
+  display:grid;place-items:center;border-radius:18px;font:600 25px/1 system-ui;
+  box-shadow:0 2px #e2d2c3;touch-action:manipulation;user-select:none;
+  transition:transform .08s,background-color .08s;
+}
+.pad-keys button:nth-child(4n){font-size:16px;background:#f4dfda;color:#8d4e40}
+.pad-keys button[data-key=back]{background:#f5e6c6;color:#784f35}
+.pad-keys button[data-key=cancel]{background:#e0ebef;color:#416176}
+.pad-keys button[data-key=done]{background:#be5646;color:#fff;border-color:#b9503d;box-shadow:0 2px #a44736;font-weight:700}
+.pad-keys button:active{transform:translateY(2px) scale(.97);box-shadow:none;filter:brightness(.94)}
+@media(max-height:450px){
+  .number-pad{max-height:100dvh}
+  .number-pad header{position:static;padding:12px 4px 0}
+  .number-pad .pad-readout{padding-bottom:4px}
+  .pad-keys{gap:5px}
+}

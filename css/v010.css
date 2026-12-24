@@ -1,0 +1,31 @@
+.category-field{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.category-field span{margin-left:auto;color:var(--brown)}
+.category-field img{width:24px;height:24px;object-fit:contain}
+.sheet .category-field{background:var(--paper2);border:1px solid var(--line);border-radius:13px;padding:8px 12px;color:var(--ink)}
+.category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.category-grid button{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:12px 1px;display:grid;justify-items:center;gap:7px;font-size:14px}
+.category-grid img{width:40px;height:40px;object-fit:contain}
+.category-grid [aria-pressed=true]{background:#e4efde;color:#36583b;border-color:#86a57c;font-weight:700}
+.food-field{display:grid;gap:5px;min-width:0}
+.food-hints{scroll-margin-bottom:12px;display:flex;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;gap:7px;grid-column:1/-1;touch-action:pan-x;padding:2px 0}
+.food-hints::-webkit-scrollbar{display:none}
+.food-hints button{flex:none;padding:7px 13px;border:1px solid #cfdfc6;background:#eaf2e4;color:#395a41;border-radius:22px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.food-hints button:active{background:#cbdfbf}
+#dishPage .prep-row:has(.food-hints){grid-column:1/-1;border-radius:16px}
+#dishPage .prep-row .food-hints{padding-bottom:5px}
+#dishPage .food-hints button{background:var(--paper)}
+.cook-sheet form,.sheet form,.sheet label{min-width:0;grid-template-columns:minmax(0,1fr)}
+
+#sharedKitchen{width:100%;margin:14px 0 2px;padding:14px 18px;display:flex;align-items:center;gap:12px;border-radius:22px;border:1px solid #d8e4cf;background:linear-gradient(118deg,#fbf9e9,#e6f0e1);text-align:left}
+#sharedKitchen img{width:48px;height:48px}
+#sharedKitchen span{flex:1;font:700 18px var(--serif)}
+#sharedKitchen small{display:block;margin-top:5px;font:500 13px/1.4 system-ui;color:#4b684a}
+#sharedKitchen b{font-size:23px;color:#567652}
+.pair-form,.pair-form label,#syncActions{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.pair-form p,.pair-form label,.pair-form summary{margin:0;color:var(--brown);font-size:14px;line-height:1.55}
+.pair-form details{border-radius:15px;padding:12px;background:#f3eadb}
+.pair-form details label{margin:12px 0}
+.pair-form small{color:#a03f35}
+.pair-form button{margin:0}
+#syncStatus{color:#476b43}
+.dish-who{display:block;font:500 11px/1.4 system-ui;color:#597654}

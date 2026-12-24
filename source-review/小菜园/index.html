@@ -1,0 +1,1086 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>胡闹厨房 · 小菜园</title>
+<style>
+:root{
+  --cream:#FBF5E9; --paper:#FFFDF7; --paper2:#F6EEDF; --ink:#3C2F26; --muted:#8A7768;
+  --line:#E7D9C5; --brown:#8B5E3C; --brown2:#6F472B; --pink:#F4C7D0; --pinkSoft:#FBEAEE;
+  --blue:#AFCBE3; --blueSoft:#EAF2F8; --yellow:#F3D98B; --yellowSoft:#FBF1CF;
+  --green:#B9D8C2; --greenSoft:#EAF5EC; --shadow:0 8px 22px rgba(82,58,36,.10);
+  --font:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --serif:"Songti SC","STSong","SimSun",serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#E8DDCB;color:var(--ink);font-family:var(--font)}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer}
+.app-shell{position:relative;width:100%;max-width:430px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(circle at 12% 4%,rgba(255,255,255,.75),transparent 32%),repeating-linear-gradient(0deg,rgba(139,94,60,.025) 0 1px,transparent 1px 6px),var(--cream);box-shadow:0 24px 70px rgba(60,42,27,.22)}
+.statusbar{height:28px;flex:0 0 28px;display:flex;align-items:center;justify-content:space-between;padding:6px 18px 0;font-size:11px;font-weight:700}
+.status-dots{display:flex;gap:4px;align-items:center}
+.status-dots i{display:block;width:5px;height:5px;border-radius:50%;background:var(--brown);opacity:.55}
+.status-dots i:last-child{width:18px;border-radius:4px;opacity:.35}
+.view{display:none;flex:1;min-height:0;position:relative}
+.view.active{display:flex;flex-direction:column}
+.view.secondary{overflow-y:auto;padding:14px 14px 92px;font-size:14px}
+.view.secondary.active{display:block}
+.view.secondary *{font-size:14px}
+.view.secondary .page-title{font-size:18px}
+.view.secondary .summary-line strong{font-size:18px}
+.view.secondary .profile-avatar{font-size:26px}
+.profile-avatar img{width:100%;height:100%;object-fit:contain;display:block}
+
+.banner{position:relative;flex:0 0 auto;margin:8px 12px;padding:14px 10px 12px 16px;display:flex;align-items:center;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);overflow:hidden}
+.banner::after{content:"";position:absolute;inset:8px;border:1px dashed rgba(139,94,60,.16);border-radius:18px;pointer-events:none}
+.tape{position:absolute;z-index:2;width:62px;height:18px;background:repeating-linear-gradient(135deg,rgba(243,217,139,.78) 0 5px,rgba(255,247,214,.78) 5px 10px);border-left:1px dashed rgba(139,94,60,.18);border-right:1px dashed rgba(139,94,60,.18);opacity:.9;clip-path:polygon(3% 0,97% 4%,100% 88%,95% 100%,4% 94%,0 12%)}
+.tape-a{top:5px;left:26px;transform:rotate(-7deg)}
+.tape-b{top:6px;right:22px;transform:rotate(6deg);background:repeating-linear-gradient(135deg,rgba(244,199,208,.8) 0 5px,rgba(255,244,246,.8) 5px 10px)}
+.banner-copy{position:relative;z-index:1;flex:1;min-width:0}
+.banner-kicker{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--brown);letter-spacing:.04em}
+.banner-kicker .brand-logo{width:19px;height:19px;object-fit:contain;display:block;flex:0 0 19px}
+.banner h1{font-family:var(--serif);font-size:23px;line-height:1.16;margin:7px 0 5px;letter-spacing:-.02em}
+.banner p{margin:0;font-size:12px;line-height:1.55;color:var(--muted)}
+.banner-tags{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.banner-tags span{font-size:10px;padding:4px 8px;border-radius:999px;background:var(--yellowSoft);color:#6B5116;border:1px solid rgba(212,165,74,.24)}
+.banner-tags span:last-child{background:var(--blueSoft);color:#31536B;border-color:rgba(91,132,164,.2)}
+.banner-art{position:relative;z-index:1;width:104px;height:104px;flex:0 0 104px;display:flex;align-items:center;justify-content:center;transform:rotate(2deg)}
+.banner-art img{object-fit:contain;width:100%;height:100%;display:block;filter:drop-shadow(0 6px 6px rgba(111,71,43,.12))}
+
+.toolbar{flex:0 0 auto;display:flex;gap:8px;padding:0 12px 9px;align-items:center}
+.search-trigger{flex:1;min-width:0;height:42px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 12px rgba(82,58,36,.06);color:var(--muted);font-size:13px}
+.search-trigger svg{width:17px;height:17px;flex:0 0 17px;stroke:var(--brown);fill:none;stroke-width:1.8;stroke-linecap:round}
+.search-trigger kbd{margin-left:auto;font-family:inherit;font-size:10px;padding:3px 6px;border-radius:7px;background:var(--paper2);color:var(--muted);border:1px solid var(--line)}
+.fav-pill{height:42px;flex:0 0 auto;display:flex;align-items:center;gap:4px;padding:0 11px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--brown);box-shadow:0 4px 12px rgba(82,58,36,.06);transition:.2s}
+.fav-pill .star{color:#D8A43D;font-size:14px}
+.fav-pill b{font-size:11px;min-width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--pinkSoft);color:#7A3B4A}
+.fav-pill.active{background:var(--pink);border-color:#E4B3BF;color:#5A2635}
+.fav-pill.active b{background:rgba(255,255,255,.55)}
+
+.split{flex:1;min-height:0;display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:2px;padding:0 10px 0 6px;overflow:hidden}
+.categories{min-height:0;overflow-y:auto;padding:2px 4px 150px 8px;display:flex;flex-direction:column;gap:6px;scrollbar-width:none}
+.categories::-webkit-scrollbar,.dish-scroll::-webkit-scrollbar{display:none}
+.cat-btn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:62px;padding:7px 2px;border-radius:16px;color:var(--muted);font-size:11px;font-weight:600;transition:.2s;border:1px solid transparent}
+.cat-btn img{width:25px;height:25px;object-fit:contain;display:block;flex-shrink:0}
+.cat-btn.active{background:var(--paper);color:var(--ink);border-color:var(--line);box-shadow:0 5px 14px rgba(82,58,36,.08)}
+.cat-btn.active::before{content:"";position:absolute;left:-6px;top:50%;width:4px;height:26px;border-radius:0 4px 4px 0;background:var(--brown);transform:translateY(-50%)}
+
+.dish-scroll{position:relative;min-height:0;overflow-y:auto;padding:0 2px 170px 2px;scroll-behavior:smooth;scroll-padding-top:38px}
+.drag-tip{position:sticky;top:0;z-index:4;display:flex;justify-content:flex-end;align-items:center;padding:2px 4px 5px;font-size:10px;color:var(--muted);background:linear-gradient(var(--cream) 70%,transparent);pointer-events:none}
+.section-head{position:sticky;top:20px;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:7px 2px 6px;background:linear-gradient(var(--cream) 78%,rgba(251,245,233,0));}
+.section-head h2{margin:0;font-family:var(--serif);font-size:17px;letter-spacing:.01em}
+.section-head span{font-size:11px;color:var(--muted);padding:3px 7px;border-radius:999px;background:var(--paper2)}
+.dish-section{scroll-margin-top:24px}
+.dish-card{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;position:relative;padding:10px;margin:0 0 10px;background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:0 6px 16px rgba(82,58,36,.07);touch-action:pan-y;user-select:none;transition:box-shadow .2s,border-color .2s}
+.dish-card::after{content:"";position:absolute;right:10px;bottom:5px;width:22px;height:7px;border-bottom:1px dashed rgba(139,94,60,.12);pointer-events:none}
+.dish-photo{width:86px;height:86px;border-radius:16px;overflow:hidden;border:1px solid rgba(139,94,60,.12);background:var(--paper2);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),0 4px 8px rgba(82,58,36,.08)}
+.dish-photo img{display:block;width:100%;height:100%;object-fit:contain}
+.dish-info{min-width:0;display:flex;flex-direction:column}
+.dish-top{display:flex;align-items:flex-start;gap:4px}
+.dish-top h3{margin:0;flex:1;min-width:0;font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fav-star{width:24px;height:24px;margin:-3px -4px 0 0;flex:0 0 24px;font-size:18px;line-height:24px;color:#D8C7B2;text-shadow:0 1px 0 #fff;transition:transform .16s,color .16s}
+.fav-star.active{color:#D8A43D}
+.fav-star:active{transform:scale(.86)}
+.dish-rating{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:11px;color:var(--muted)}
+.stars{color:#D8A43D;letter-spacing:1px;font-size:11px}
+.dish-ing{margin-top:5px;font-size:11px;line-height:1.45;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dish-bottom{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:5px}
+.price{font-size:18px;font-weight:800;color:var(--brown2);line-height:1}
+.price small{font-size:11px;font-weight:700;margin-right:1px}
+.qty-control{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-height:30px}
+.add-btn,.qty-btn{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;line-height:1;transition:transform .14s,background .14s}
+.add-btn{background:var(--brown);color:#FFF8EC;box-shadow:0 3px 0 var(--brown2),0 5px 10px rgba(111,71,43,.22)}
+.qty-btn{background:var(--paper2);color:var(--brown);border:1px solid var(--line)}
+.add-btn:active,.qty-btn:active{transform:translateY(2px);box-shadow:none}
+.qty-num{min-width:18px;text-align:center;font-size:14px;font-weight:800}
+.dish-card.dragging-source{opacity:.22;border-style:dashed}
+.drag-clone{position:fixed;z-index:100;pointer-events:none;opacity:.97;transform:rotate(-1.2deg) scale(1.02);box-shadow:0 18px 38px rgba(60,42,27,.25);background:var(--paper);border-radius:20px}
+.dish-card.highlight{border-color:var(--brown);box-shadow:0 0 0 3px rgba(139,94,60,.14),0 8px 20px rgba(82,58,36,.12)}
+.empty-card{margin:14px 4px;padding:22px 14px;text-align:center;background:var(--paper);border:1px dashed var(--line);border-radius:20px;color:var(--muted);font-size:13px;line-height:1.6}
+.empty-card strong{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+.ghost-btn{margin-top:10px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper2);color:var(--brown);font-weight:700;font-size:12px}
+
+.checkout-bar{position:absolute;left:12px;right:12px;bottom:70px;z-index:16;height:54px;display:flex;align-items:center;gap:10px;padding:0 8px 0 10px;border-radius:27px;background:#3C2F26;color:#FFF9EE;box-shadow:0 10px 24px rgba(60,42,27,.26);opacity:0;transform:translateY(18px) scale(.98);pointer-events:none;transition:opacity .22s,transform .22s}
+.app-shell.has-cart .checkout-bar{opacity:1;transform:none;pointer-events:auto}
+.app-shell:not([data-tab="home"]) .checkout-bar{display:none}
+.checkout-cart{display:flex;align-items:center;gap:9px;flex:1;min-width:0;text-align:left;color:inherit}
+.cart-icon-wrap{position:relative;width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--brown);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.cart-icon-wrap svg{width:20px;height:20px;stroke:#FFF9EE;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cart-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--pink);color:#5A2635;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid #3C2F26}
+.checkout-info{display:flex;flex-direction:column;line-height:1.1;min-width:0}
+.checkout-info small{font-size:10px;color:#D8C8B6}
+.checkout-info strong{font-size:18px;font-weight:800;color:#FFF9EE}
+.checkout-btn{height:38px;padding:0 16px;border-radius:19px;background:var(--yellow);color:#4F3A13;font-size:13px;font-weight:800;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 0 #C7A64F}
+.checkout-btn:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+
+.bottom-nav{height:64px;flex:0 0 64px;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;background:rgba(255,253,247,.96);border-top:1px solid var(--line);box-shadow:0 -8px 22px rgba(82,58,36,.06);padding-bottom:env(safe-area-inset-bottom);z-index:20}
+.nav-btn{height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font-size:10px;font-weight:600;position:relative}
+.nav-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav-btn.active{color:var(--brown)}
+.nav-btn.active::before{content:"";position:absolute;top:5px;width:24px;height:4px;border-radius:4px;background:var(--pink)}
+.nav-icon-wrap{position:relative;display:flex}
+.nav-badge{position:absolute;top:-6px;right:-11px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--brown);color:#FFF9EE;font-size:10px;font-weight:800;display:none;align-items:center;justify-content:center;border:2px solid var(--paper)}
+.nav-badge.show{display:flex}
+.pulse{animation:pulse .35s ease}
+@keyframes pulse{0%{transform:scale(1)}45%{transform:scale(1.25)}100%{transform:scale(1)}}
+
+.search-page{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;background:var(--cream);visibility:hidden;pointer-events:none;transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s}
+.search-page.open{visibility:visible;pointer-events:auto;transform:translateY(0)}
+.search-head{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:36px 12px 10px}
+.icon-btn{width:38px;height:38px;flex:0 0 38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--paper);border:1px solid var(--line);color:var(--brown);font-size:18px;font-weight:700;box-shadow:0 4px 10px rgba(82,58,36,.06)}
+.search-field{flex:1;min-width:0;height:42px;display:flex;align-items:center;gap:7px;padding:0 12px;background:var(--paper);border:1px solid var(--brown);border-radius:16px;box-shadow:0 0 0 3px rgba(139,94,60,.08)}
+.search-field svg{width:17px;height:17px;flex:0 0 17px;stroke:var(--brown);fill:none;stroke-width:1.8;stroke-linecap:round}
+.search-field input{width:100%;min-width:0;border:0;outline:0;background:transparent;font-size:14px}
+.text-btn{font-size:12px;font-weight:700;color:var(--brown);padding:8px 4px;white-space:nowrap}
+.search-body{flex:1;overflow-y:auto;padding:4px 14px 28px}
+.search-block{margin:8px 0 14px}
+.search-block h3{margin:0 0 8px;font-family:var(--serif);font-size:15px}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{padding:7px 12px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:12px;color:var(--muted);box-shadow:0 3px 8px rgba(82,58,36,.05)}
+.chip:active{background:var(--pinkSoft)}
+.search-row{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:9px;align-items:center;padding:9px;margin-bottom:8px;background:var(--paper);border:1px solid var(--line);border-radius:17px;box-shadow:0 5px 12px rgba(82,58,36,.06)}
+.search-row h4{margin:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search-row p{margin:3px 0 0;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search-side{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.search-side .price{font-size:14px}
+.mini-photo{width:48px;height:48px;flex:0 0 48px;border-radius:13px;overflow:hidden;border:1px solid rgba(139,94,60,.12)}
+.mini-photo img{width:100%;height:100%;display:block;object-fit:contain}
+.search-row .mini-photo{width:54px;height:54px}
+
+.sheet-mask{position:absolute;inset:0;z-index:70;background:rgba(60,42,27,.36);opacity:0;pointer-events:none;transition:opacity .22s}
+.sheet-mask.open{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:80;max-height:86%;overflow-y:auto;padding:9px 18px calc(20px + env(safe-area-inset-bottom));background:var(--paper);border-radius:28px 28px 0 0;border:1px solid var(--line);border-bottom:0;box-shadow:0 -16px 40px rgba(60,42,27,.18);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.sheet.open{transform:translateY(0)}
+.sheet-handle{width:42px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sheet-head h3{margin:0;font-family:var(--serif);font-size:20px}
+.sheet form{display:grid;gap:11px}
+.sheet label{display:grid;gap:5px;font-size:12px;font-weight:700;color:var(--muted)}
+.sheet input,.sheet select{width:100%;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:13px;background:var(--paper2);outline:0;font-size:14px;font-weight:500;color:var(--ink)}
+.sheet input:focus,.sheet select:focus{border-color:var(--brown);box-shadow:0 0 0 3px rgba(139,94,60,.08)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.primary-btn{width:100%;height:48px;border-radius:16px;background:var(--brown);color:#FFF9EE;font-size:14px;font-weight:800;box-shadow:0 4px 0 var(--brown2),0 10px 18px rgba(111,71,43,.18);transition:transform .14s}
+.primary-btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--brown2)}
+
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:6px 2px 12px}
+.page-head h2{margin:0;font-family:var(--serif);font-size:18px}
+.page-head p{margin:5px 0 0;color:var(--muted);line-height:1.55}
+.page-tape{flex:0 0 auto;padding:5px 10px;border-radius:4px;background:var(--yellowSoft);border:1px dashed rgba(212,165,74,.35);transform:rotate(2deg);font-size:14px;color:#6B5116}
+.list-card{display:flex;align-items:center;gap:9px;padding:10px;margin-bottom:8px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 5px 13px rgba(82,58,36,.06)}
+.list-card.is-prepared{background:var(--greenSoft);border-color:#C7DEC9}
+.list-main{flex:1;min-width:0}
+.list-title{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list-sub{margin-top:3px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list-side{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.list-price{font-weight:800;color:var(--brown2);white-space:nowrap}
+.mini-add{width:30px;height:30px;border-radius:50%;background:var(--brown);color:#FFF9EE;font-size:17px;font-weight:800;box-shadow:0 3px 0 var(--brown2);display:flex;align-items:center;justify-content:center}
+.round-check{position:relative;width:22px;height:22px;flex:0 0 22px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.round-check input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.round-check span{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);background:var(--paper);display:flex;align-items:center;justify-content:center;transition:.16s;box-shadow:inset 0 1px 2px rgba(82,58,36,.06)}
+.round-check input:checked + span{background:var(--brown);border-color:var(--brown)}
+.round-check input:checked + span::after{content:"";width:8px;height:4px;border-left:2px solid #FFF9EE;border-bottom:2px solid #FFF9EE;transform:rotate(-45deg) translate(1px,-1px)}
+.cart-summary{position:sticky;bottom:0;margin-top:12px;padding:12px;background:rgba(255,253,247,.96);border:1px solid var(--line);border-radius:18px;box-shadow:0 -6px 18px rgba(82,58,36,.08);backdrop-filter:blur(6px)}
+.summary-line{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.summary-line strong{color:var(--brown2)}
+.profile-card{display:flex;align-items:center;gap:11px;padding:14px;margin-bottom:14px;background:var(--paper);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}
+.profile-avatar{width:54px;height:54px;flex:0 0 54px;border-radius:18px;background:var(--pinkSoft);display:flex;align-items:center;justify-content:center;font-size:26px}
+.profile-card strong{display:block;font-weight:800}
+.profile-card p{margin:4px 0 0;color:var(--muted)}
+.settings-card{padding:4px 12px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 5px 13px rgba(82,58,36,.06)}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.setting-row:last-child{border-bottom:0}
+.setting-row span:last-child{color:var(--muted)}
+
+.fly-layer{position:fixed;inset:0;z-index:120;pointer-events:none}
+.fly-ball{position:fixed;width:26px;height:26px;border-radius:50%;background:var(--brown);color:#FFF9EE;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;box-shadow:0 6px 14px rgba(111,71,43,.3);will-change:transform}
+.toast{position:absolute;left:50%;bottom:150px;z-index:130;max-width:80%;padding:9px 14px;border-radius:999px;background:rgba(60,47,38,.94);color:#FFF9EE;font-size:12px;line-height:1.4;text-align:center;opacity:0;transform:translate(-50%,10px);pointer-events:none;transition:.22s;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.sheet.open ~ .toast{top:72px;bottom:auto}
+body.is-dragging{user-select:none}
+/* 小菜园：圆形食材卡片、固定底部操作区 */
+[hidden]{display:none!important}
+.bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr));height:calc(64px + env(safe-area-inset-bottom));flex-basis:calc(64px + env(safe-area-inset-bottom))}
+.nav-create{height:64px;overflow:visible}
+.nav-plus{display:grid;place-items:center;width:50px;height:50px;border:2px solid var(--paper);border-radius:50%;background:var(--brown);color:#FFF8EC;font-size:30px;font-weight:800;line-height:1;box-shadow:0 3px 0 var(--brown2),0 6px 14px #6f472b35;transition:transform .15s}
+.nav-create:active .nav-plus{transform:scale(.94)}
+.nav-create.active::before{display:none}
+.checkout-bar{position:relative;flex:0 0 54px;height:54px;left:auto;right:auto;bottom:auto;margin:5px 12px 8px;display:none;opacity:1;transform:none;pointer-events:auto}
+.app-shell.has-cart[data-tab="home"] .checkout-bar{display:flex}
+.app-shell[data-tab="cart"] .bottom-nav{display:none}
+.dish-scroll,.categories{padding-bottom:12px}
+.view.secondary{padding-bottom:20px}
+.checkout-head{align-items:center;justify-content:flex-start}
+.recipe-link{font-size:10px;font-weight:700;color:var(--brown);white-space:nowrap;text-decoration:underline;text-underline-offset:3px;margin-left:4px}
+.dish-ing-row{display:flex;align-items:center;gap:3px;min-width:0}
+.dish-ing-row .dish-ing{flex:1;min-width:0}
+.garden-banner{display:flex;justify-content:space-between;align-items:center;padding:18px;border:1px solid #CCDBC7;background:linear-gradient(135deg,#F8FAEF,#EAF5EC);border-radius:25px;box-shadow:var(--shadow)}
+.garden-banner h2{font-family:var(--serif);font-size:26px;margin:5px 0;color:#48644B}
+.garden-banner p,.garden-kicker{color:#69816A;margin:0;font-size:12px}
+.garden-hero{width:84px;height:84px}
+.garden-head{margin:18px 2px 12px;display:flex;align-items:center;justify-content:space-between}
+.garden-head h3{margin:0;font-family:var(--serif);font-size:18px}
+.garden-head p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.garden-add{margin:0;color:#48644B;background:var(--greenSoft);border-color:#C7DEC9}
+.garden-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stock-card{aspect-ratio:1;width:100%;min-width:0;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;padding:9px;background:var(--paper);border:1px solid var(--line);box-shadow:0 6px 14px #523a2410;transition:transform .15s}
+.stock-card:active{transform:scale(.95)}
+.stock-card .stock-symbol{font-size:27px;line-height:1.1}
+.stock-card .stock-name{max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:12px}
+.stock-card .stock-amount{font-size:12px;color:#527A5B;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stock-card.depleted{opacity:.65}
+.stock-card.depleted .stock-amount{color:#A66055}
+.stock-new{border:1px dashed #B5CCB4;background:var(--greenSoft);color:#527A5B}
+.stock-new .stock-symbol{font-size:28px}
+.garden-note{color:var(--muted);font-size:12px!important;line-height:1.55;margin:12px 2px}
+.recipe-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px}
+.recipe-head small{display:block;margin-top:3px;color:var(--muted);font-size:11px}
+.recipe-head .ghost-btn{margin:0}
+.recipe-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 30px;gap:6px;align-items:start;margin-bottom:7px}
+.recipe-row .recipe-unit{font-size:11px;color:var(--muted);padding:3px 3px 0}
+.recipe-row input,.recipe-row select{padding:0 8px}
+.recipe-remove{width:30px;height:42px;color:var(--brown);font-size:20px}
+.stock-deduction{padding:9px 10px;border-radius:12px;background:var(--greenSoft);margin-bottom:10px;color:#48644B;line-height:1.55}
+.stock-deduction.warn{background:#FBE9E4;color:#A66055}
+.cart-recipe{display:block;font-size:12px!important;color:var(--brown);text-align:left;text-decoration:underline;margin-top:4px}
+.primary-btn:disabled{opacity:.48;cursor:not-allowed;box-shadow:none}
+.toast{white-space:normal;width:max-content;max-width:88%;overflow-wrap:anywhere}
+.sheet:not(.open){visibility:hidden;pointer-events:none}
+.sheet.open{visibility:visible;pointer-events:auto}
+@media(max-width:350px){.garden-grid{gap:7px}.stock-card{padding:5px}.stock-card .stock-symbol{font-size:22px}.stock-card .stock-name,.stock-card .stock-amount{font-size:11px}}
+</style>
+<link rel="icon" type="image/png" href="assets/logo-cat.png">
+</head>
+<body>
+<div class="app-shell" id="appShell" data-tab="home">
+  <div class="statusbar"><span>9:41</span><span class="status-dots"><i></i><i></i><i></i></span></div>
+
+  <main class="view home active" id="view-home">
+    <section class="banner">
+      <span class="tape tape-a"></span><span class="tape tape-b"></span>
+      <div class="banner-copy">
+        <div class="banner-kicker"><img class="brand-logo" data-asset="logo-cat" src="assets/logo-cat.png" alt="" aria-hidden="true">今日手账 · 12月22日</div>
+        <h1>今天想吃点什么？</h1>
+        <p>慢慢写，认真吃，把喜欢的菜收进小本子。</p>
+        <div class="banner-tags"><span>已收藏 <b id="favCountBanner">0</b> 道</span><span>长按可排序</span></div>
+      </div>
+      <div class="banner-art" aria-label="狸花猫厨师插画"><img data-asset="banner-cat" src="assets/banner-cat.png" alt="戴厨师帽和粉色围裙的狸花猫"></div>
+    </section>
+
+    <div class="toolbar">
+      <button class="search-trigger" id="openSearchBtn" aria-label="打开搜索页">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+        <span>搜索菜名 / 食材</span><kbd>搜</kbd>
+      </button>
+      <button class="fav-pill" id="favPill" aria-pressed="false"><span class="star">★</span><span>收藏</span><b id="favCountPill">0</b></button>
+    </div>
+
+    <div class="split">
+      <aside class="categories" id="categories" aria-label="菜品分类"></aside>
+      <section class="dish-scroll" id="dishScroll" aria-label="菜品列表">
+        <div class="drag-tip">长按菜品拖动排序</div>
+        <div id="dishList"></div>
+      </section>
+    </div>
+
+    <div class="checkout-bar" id="checkoutBar">
+      <button class="checkout-cart" data-open-tab="cart">
+        <span class="cart-icon-wrap">
+          <svg viewBox="0 0 24 24"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>
+          <b class="cart-badge" id="checkoutBadge">0</b>
+        </span>
+        <span class="checkout-info"><small>合计</small><strong id="checkoutTotal">¥0</strong></span>
+      </button>
+      <button class="checkout-btn" data-open-tab="cart">去结算</button>
+    </div>
+  </main>
+
+  <main class="view secondary" id="view-favorites">
+    <div class="page-head">
+      <div><h2 class="page-title">我的收藏</h2><p>勾选下次想做的菜，收藏会同步到首页。</p></div>
+      <span class="page-tape">收藏本</span>
+    </div>
+    <div id="favoritesList"></div>
+  </main>
+
+  <main class="view secondary" id="view-cart">
+    <div class="page-head checkout-head">
+      <button class="icon-btn" id="backCheckout" aria-label="返回上一页">←</button>
+      <div><h2 class="page-title">去结算</h2><p>确认吃完后，按份数扣减小菜园食材。</p></div>
+    </div>
+    <div id="cartList"></div>
+    <div id="cartSummary"></div>
+  </main>
+
+  <main class="view secondary" id="view-garden">
+    <div class="garden-banner">
+      <div><span class="garden-kicker">家里的新鲜食材</span><h2>小菜园</h2><p>今天还剩什么？</p></div>
+      <svg class="garden-hero" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 40V20M32 29C14 29 10 17 11 10c14-1 24 6 21 19Zm0-7C32 8 44 4 55 6c0 12-9 20-23 16Z" fill="#B9D8C2" stroke="#527A5B" stroke-width="2.5" stroke-linejoin="round"/><path d="M13 37h38l-6 19H19Z" fill="#E8B894" stroke="#8B5E3C" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 37h40" stroke="#8B5E3C" stroke-width="5" stroke-linecap="round"/></svg>
+    </div>
+    <button class="ghost-btn" id="gardenReturnCart" data-open-tab="cart" hidden>← 返回结算</button><div class="garden-head"><div><h3>食材库存</h3><p id="gardenCount">0 种食材</p></div><button class="ghost-btn garden-add" id="addStock">＋ 添加食材</button></div>
+    <div class="garden-grid" id="gardenGrid"></div>
+    <p class="garden-note" id="gardenNote">点击圆形食材卡片可修改库存。每道菜按设置的单份用量扣减。</p>
+  </main>
+
+  <main class="view secondary" id="view-me">
+    <div class="profile-card">
+      <div class="profile-avatar"><img data-asset="avatar-cat" src="assets/avatar-cat.png" alt="狸花猫头像"></div>
+      <div><strong>小厨日记</strong><p>把每一顿认真记下来</p></div>
+    </div>
+    <div class="page-head"><div><h2 class="page-title">今日备菜清单</h2></div></div>
+    <div id="meChecklist"></div>
+    <div class="page-head"><div><h2 class="page-title">手账设置</h2></div></div>
+    <div class="settings-card">
+      <div class="setting-row"><span>默认单位</span><span>克</span></div>
+      <div class="setting-row"><span>主题</span><span>暖白手账</span></div>
+      <div class="setting-row"><span>数据备份</span><span>本地 ZIP</span></div>
+    </div>
+  </main>
+
+  <nav class="bottom-nav" aria-label="主导航">
+    <button class="nav-btn active" data-tab="home">
+      <svg viewBox="0 0 24 24"><path d="M4 11h16"/><path d="M6 11a6 6 0 0 0 12 0"/><path d="M8 20h8"/><path d="M9 7c0-1.5 1-2 1-3"/><path d="M14 7c0-1.5 1-2 1-3"/></svg>
+      <span>点菜</span>
+    </button>
+    <button class="nav-btn" data-tab="favorites">
+      <svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg>
+      <span>收藏</span>
+    </button>
+    <button class="nav-btn nav-create" id="writeFab" aria-label="写新菜"><span class="nav-plus">＋</span></button>
+    <button class="nav-btn" data-tab="garden">
+      <svg viewBox="0 0 24 24"><path d="M12 16V8m0 3C6 11 4 7 4 4c5 0 8 3 8 7Zm0-3c0-4 4-6 8-6 0 4-3 7-8 7ZM5 15h14l-2 6H7Z"/></svg>
+      <span>小菜园</span>
+    </button>
+    <button class="nav-btn" data-tab="me">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.4-6 7-6s6.2 2 7 6"/></svg>
+      <span>我的</span>
+    </button>
+  </nav>
+
+  <section class="search-page" id="searchPage" aria-hidden="true">
+    <div class="search-head">
+      <button class="icon-btn" id="closeSearchBtn" aria-label="关闭搜索">←</button>
+      <label class="search-field">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+        <input id="searchInput" type="search" placeholder="搜索菜名 / 食材 / 分类" autocomplete="off">
+      </label>
+      <button class="text-btn" id="clearSearchBtn">清空</button>
+    </div>
+    <div class="search-body" id="searchBody"></div>
+  </section>
+
+  <div class="sheet-mask" id="sheetMask"></div>
+  <section class="sheet" id="writeSheet" aria-hidden="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head"><h3 id="writeTitle">写一道新菜</h3><button class="icon-btn" id="closeSheetBtn" aria-label="关闭">×</button></div>
+    <form id="writeForm">
+      <label>菜名<input name="name" required maxlength="20" placeholder="例如：香菇滑鸡"></label>
+      <label>分类
+        <select name="cat">
+          <option value="hot">热炒</option><option value="soup">汤羹</option><option value="staple">主食</option><option value="light">轻食</option><option value="sweet">甜点</option>
+        </select>
+      </label>
+      <div class="form-row">
+        <label>价格（元）<input name="price" type="number" min="0" step="1" required placeholder="18"></label>
+        <label>评分<input name="rating" type="number" min="1" max="5" step="0.1" value="4.8"></label>
+      </div>
+      <div class="recipe-head"><div><strong>从小菜园选食材</strong><small>填写做一份菜所需的数量</small></div><button type="button" class="ghost-btn" id="addRecipeRow">＋ 食材</button></div>
+      <div id="recipeRows"></div>
+      <p id="recipeHint" class="garden-note"></p>
+      <button type="button" class="text-btn" id="recipeGoGarden">去小菜园添加食材 →</button>
+      <button class="primary-btn" type="submit">收进手账菜单</button>
+    </form>
+  </section>
+
+  <section class="sheet" id="stockSheet" aria-hidden="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head"><h3 id="stockTitle">添加食材</h3><button class="icon-btn" id="closeStockBtn" aria-label="关闭">×</button></div>
+    <form id="stockForm">
+      <label>食材名称<input name="name" required maxlength="20" placeholder="例如：番茄"></label>
+      <div class="form-row"><label>家里剩余数量<input name="amount" type="number" required min="0" max="999999" step="0.001" placeholder="500"></label>
+      <label>单位<select name="unit"><option>克</option><option>份</option><option>根</option><option>只</option><option>个</option><option>毫升</option></select></label></div>
+      <button class="primary-btn" type="submit">保存食材</button>
+      <button class="text-btn" type="button" id="removeStock" hidden>移除食材</button>
+    </form>
+  </section>
+  <div class="fly-layer" id="flyLayer"></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const shell = $('appShell');
+  const categoriesEl = $('categories');
+  const dishScroll = $('dishScroll');
+  const dishList = $('dishList');
+  const ICONS = {
+    all: '<img data-asset="category-all" src="assets/category-all.png" alt="" aria-hidden="true" draggable="false">',
+    hot: '<img data-asset="category-hot" src="assets/category-hot.png" alt="" aria-hidden="true" draggable="false">',
+    soup: '<img data-asset="category-soup" src="assets/category-soup.png" alt="" aria-hidden="true" draggable="false">',
+    staple: '<img data-asset="category-staple" src="assets/category-staple.png" alt="" aria-hidden="true" draggable="false">',
+    light: '<img data-asset="category-light" src="assets/category-light.png" alt="" aria-hidden="true" draggable="false">',
+    sweet: '<img data-asset="category-sweet" src="assets/category-sweet.png" alt="" aria-hidden="true" draggable="false">'
+  };
+  const categories = [
+    { id: 'all', name: '全部', icon: 'all' },
+    { id: 'hot', name: '热炒', icon: 'hot' },
+    { id: 'soup', name: '汤羹', icon: 'soup' },
+    { id: 'staple', name: '主食', icon: 'staple' },
+    { id: 'light', name: '轻食', icon: 'light' },
+    { id: 'sweet', name: '甜点', icon: 'sweet' }
+  ];
+  const dishes = [
+    { id: 'd1', cat: 'hot', name: '番茄炒蛋', price: 18, rating: 4.9, ingredients: '番茄 · 鸡蛋 · 葱', art: 'tomato', fav: true },
+    { id: 'd2', cat: 'hot', name: '青椒肉丝', price: 26, rating: 4.7, ingredients: '青椒 · 猪里脊 · 姜', art: 'stirfry', fav: false },
+    { id: 'd3', cat: 'hot', name: '蒜香排骨', price: 32, rating: 4.8, ingredients: '排骨 · 蒜 · 生抽', art: 'stirfry', fav: false },
+    { id: 'd4', cat: 'soup', name: '番茄蛋汤', price: 12, rating: 4.6, ingredients: '番茄 · 鸡蛋 · 葱', art: 'soup', fav: true },
+    { id: 'd5', cat: 'soup', name: '菌菇豆腐汤', price: 16, rating: 4.8, ingredients: '菌菇 · 嫩豆腐 · 姜', art: 'soup', fav: false },
+    { id: 'd6', cat: 'staple', name: '蛋炒饭', price: 20, rating: 4.9, ingredients: '米饭 · 鸡蛋 · 胡萝卜', art: 'rice', fav: true },
+    { id: 'd7', cat: 'staple', name: '葱油拌面', price: 16, rating: 4.7, ingredients: '面条 · 小葱 · 生抽', art: 'noodles', fav: false },
+    { id: 'd8', cat: 'staple', name: '咖喱鸡饭', price: 28, rating: 4.8, ingredients: '鸡腿肉 · 土豆 · 咖喱', art: 'rice', fav: false },
+    { id: 'd9', cat: 'light', name: '鸡胸肉沙拉', price: 24, rating: 4.6, ingredients: '鸡胸肉 · 生菜 · 小番茄', art: 'salad', fav: true },
+    { id: 'd10', cat: 'light', name: '凉拌黄瓜', price: 10, rating: 4.5, ingredients: '黄瓜 · 蒜 · 香醋', art: 'salad', fav: false },
+    { id: 'd11', cat: 'sweet', name: '红糖糍粑', price: 14, rating: 4.8, ingredients: '糯米 · 红糖 · 黄豆粉', art: 'dessert', fav: false },
+    { id: 'd12', cat: 'sweet', name: '桂花酒酿圆子', price: 16, rating: 4.7, ingredients: '酒酿 · 小圆子 · 桂花', art: 'dessert', fav: false }
+  ];
+  const STORE_KEY = 'kitchen-garden-v1';
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (_) {}
+  if (Array.isArray(saved.dishes)) dishes.splice(0, dishes.length, ...saved.dishes);
+  const state = { tab: 'home', activeCat: 'all', favFilter: false, cart: saved.cart || {}, prepared: new Set(), favChecks: new Set(), meChecks: new Set(), stock: Array.isArray(saved.stock) ? saved.stock : [] };
+  const gardenUnits = ['克','份','根','只','个','毫升'];
+  let editingDish = null, editingStock = null, recipeDraft = null, cartReturn = 'home';
+  const rounded = n => Math.round(n * 1000) / 1000;
+  const stockById = id => state.stock.find(item => item.id === id);
+  function saveData() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({dishes, stock:state.stock, cart:state.cart})); return true; }
+    catch (_) { return false; }
+  }
+  function savedToast(message) { toast(saveData() ? message : message + '（此浏览器未能保存，请勿关闭页面）'); }
+  const newId = prefix => prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,9);
+  const ME_TASKS = [
+    { id: 'm1', label: '洗番茄和葱', hint: '先洗后切，保持案板干爽' },
+    { id: 'm2', label: '准备今晚的米饭', hint: '一杯米，预约 40 分钟' },
+    { id: 'm3', label: '检查冰箱库存', hint: '把快过期的食材放到最外面' },
+    { id: 'm4', label: '收拾灶台', hint: '做完饭顺手擦一遍' }
+  ];
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+  const norm = (value) => String(value ?? '').trim().toLowerCase();
+  const byId = (id) => dishes.find((dish) => dish.id === id);
+  const catName = (id) => (categories.find((cat) => cat.id === id) || {}).name || '';
+  const stars = (rating) => {
+    const count = Math.max(1, Math.min(5, Math.round(Number(rating) || 0)));
+    return '★'.repeat(count) + '☆'.repeat(5 - count);
+  };
+
+  const FOOD_ASSETS = {"tomato": "assets/dish-tomato.png", "stirfry": "assets/dish-stirfry.png", "soup": "assets/dish-soup.png", "rice": "assets/dish-rice.png", "noodles": "assets/dish-noodles.png", "salad": "assets/dish-salad.png", "dessert": "assets/dish-dessert.png"};
+  const FOOD_TILE_COLORS = {"tomato": "#FBE9E4", "stirfry": "#FBF0D8", "soup": "#EAF2F1", "rice": "#FBF1CF", "noodles": "#F8EAD7", "salad": "#E8F1E2", "dessert": "#F9E6EA"};
+  function foodArt(kind) {
+    const key = Object.prototype.hasOwnProperty.call(FOOD_ASSETS, kind) ? kind : 'stirfry';
+    return `<img data-asset="dish-${key}" src="${FOOD_ASSETS[key]}" alt="" aria-hidden="true" draggable="false" style="background-color:${FOOD_TILE_COLORS[key]}">`;
+  }
+
+  function qtyHTML(id, qty) {
+    if (!qty) return `<div class="qty-control" data-id="${id}"><button class="add-btn" data-add="${id}" aria-label="加入购物车">＋</button></div>`;
+    return `<div class="qty-control" data-id="${id}"><button class="qty-btn" data-minus="${id}" aria-label="减少数量">−</button><b class="qty-num">${qty}</b><button class="add-btn" data-add="${id}" aria-label="增加数量">＋</button></div>`;
+  }
+
+  function dishCardHTML(dish) {
+    return `<article class="dish-card" data-id="${dish.id}" data-cat="${dish.cat}">
+      <div class="dish-photo">${foodArt(dish.art)}</div>
+      <div class="dish-info">
+        <div class="dish-top"><h3>${esc(dish.name)}</h3><button class="fav-star ${dish.fav ? 'active' : ''}" data-fav-id="${dish.id}" aria-label="${dish.fav ? '取消收藏' : '收藏'}">★</button></div>
+        <div class="dish-rating"><span class="stars">${stars(dish.rating)}</span><span>${Number(dish.rating).toFixed(1)}</span></div>
+        <div class="dish-ing-row"><div class="dish-ing">${esc(dish.ingredients)}</div><button class="recipe-link" data-edit-recipe="${dish.id}">${dish.recipe?.length ? "配方" : "关联食材"}</button></div>
+        <div class="dish-bottom"><span class="price"><small>¥</small>${dish.price}</span>${qtyHTML(dish.id, state.cart[dish.id] || 0)}</div>
+      </div>
+    </article>`;
+  }
+
+  function renderCategories() {
+    categoriesEl.innerHTML = categories.map((cat) => `<button class="cat-btn ${state.activeCat === cat.id ? 'active' : ''}" data-cat="${cat.id}" aria-pressed="${state.activeCat === cat.id}">${ICONS[cat.icon]}<span>${cat.name}</span></button>`).join('');
+  }
+
+  function renderDishes() {
+    const list = state.favFilter ? dishes.filter((dish) => dish.fav) : dishes;
+    if (!list.length) {
+      dishList.innerHTML = `<div class="empty-card"><strong>还没有收藏的菜</strong>点右上角的星标，把喜欢的菜收进来。<button class="ghost-btn" data-fav-filter>看全部菜品</button></div>`;
+      return;
+    }
+    dishList.innerHTML = categories.filter((cat) => cat.id !== 'all').map((cat) => {
+      const items = list.filter((dish) => dish.cat === cat.id);
+      if (!items.length) return '';
+      return `<section class="dish-section" id="sec-${cat.id}" data-cat="${cat.id}">
+        <div class="section-head"><h2>${cat.name}</h2><span>${items.length} 道</span></div>
+        ${items.map(dishCardHTML).join('')}
+      </section>`;
+    }).join('');
+  }
+
+  function renderFavorites() {
+    const el = $('favoritesList');
+    const list = dishes.filter((dish) => dish.fav);
+    if (!list.length) {
+      el.innerHTML = `<div class="empty-card"><strong>收藏本还是空的</strong>在点菜页点星标收藏，喜欢的菜会出现在这里。<button class="ghost-btn" data-goto-home>去点菜</button></div>`;
+      return;
+    }
+    el.innerHTML = list.map((dish) => `<div class="list-card">
+      <label class="round-check" aria-label="勾选 ${esc(dish.name)}"><input type="checkbox" data-fav-check="${dish.id}" ${state.favChecks.has(dish.id) ? 'checked' : ''}><span></span></label>
+      <div class="mini-photo">${foodArt(dish.art)}</div>
+      <div class="list-main"><div class="list-title">${esc(dish.name)}</div><div class="list-sub">${esc(dish.ingredients)}</div></div>
+      <div class="list-side"><span class="list-price">¥${dish.price}</span><button class="mini-add" data-add="${dish.id}" aria-label="加入购物车">＋</button></div>
+    </div>`).join('');
+  }
+
+  function cartEntries() {
+    return Object.keys(state.cart).filter((id) => state.cart[id] > 0).map((id) => ({ dish: byId(id), qty: state.cart[id] })).filter((entry) => entry.dish);
+  }
+
+  function cartTotals() {
+    return cartEntries().reduce((acc, entry) => ({ count: acc.count + entry.qty, total: acc.total + entry.dish.price * entry.qty }), { count: 0, total: 0 });
+  }
+
+  function renderCart() {
+    const el = $('cartList');
+    const summary = $('cartSummary');
+    const entries = cartEntries();
+    if (!entries.length) {
+      el.innerHTML = `<div class="empty-card"><strong>购物车还是空的</strong>回点菜页点一下棕色加号，把想吃的菜放进来。<button class="ghost-btn" data-goto-home>去点菜</button></div>`;
+      summary.innerHTML = '';
+      return;
+    }
+    el.innerHTML = entries.map(({ dish, qty }) => {
+      const prepared = state.prepared.has(dish.id);
+      return `<div class="list-card ${prepared ? 'is-prepared' : ''}">
+        <label class="round-check" title="已备齐"><input type="checkbox" data-prep-check="${dish.id}" ${prepared ? 'checked' : ''}><span></span></label>
+        <div class="mini-photo">${foodArt(dish.art)}</div>
+        <div class="list-main"><div class="list-title">${esc(dish.name)}</div><div class="list-sub">¥${dish.price} × ${qty}</div><button class="cart-recipe" data-edit-recipe="${dish.id}">${dish.recipe?.length ? "查看 / 修改配方" : "关联食材后结算"}</button></div>
+        <div class="list-side">${qtyHTML(dish.id, qty)}</div>
+      </div>`;
+    }).join('');
+    const { count, total } = cartTotals();
+    const plan = deductionPlan(entries);
+    const warning = plan.missing.length ? '请先为菜品关联小菜园食材：' + plan.missing.join('、') : plan.short.length ? '库存不足：' + plan.short.join('；') : '';
+    const details = [...plan.needs].map(([id, amount]) => {
+      const item = stockById(id);
+      return item ? esc(item.name) + ' −' + amount + esc(item.unit) : '';
+    }).filter(Boolean).join(' · ');
+    summary.innerHTML = `<div class="cart-summary"><div class="summary-line"><span>共 ${count} 份</span><strong>合计 ¥${total}</strong></div><div class="stock-deduction ${warning ? 'warn' : ''}">${warning ? esc(warning) + (plan.short.length ? '<br><button class="cart-recipe" data-open-tab="garden">去小菜园补库存 →</button>' : '') : '本次扣减：' + details}</div><button class="primary-btn" id="confirmCheckout" ${warning ? 'disabled' : ''}>确认吃完 · 扣库存</button></div>`;
+  }
+
+  function renderMe() {
+    $('meChecklist').innerHTML = ME_TASKS.map((task) => `<div class="list-card">
+      <label class="round-check" aria-label="勾选 ${task.label}"><input type="checkbox" data-me-check="${task.id}" ${state.meChecks.has(task.id) ? 'checked' : ''}><span></span></label>
+      <div class="list-main"><div class="list-title">${task.label}</div><div class="list-sub">${task.hint}</div></div>
+    </div>`).join('');
+  }
+
+  function searchRowHTML(dish) {
+    return `<div class="search-row" data-search-id="${dish.id}" role="button" tabindex="0">
+      <div class="mini-photo">${foodArt(dish.art)}</div>
+      <div><h4>${esc(dish.name)}</h4><p>${esc(dish.ingredients)} · ${catName(dish.cat)}</p></div>
+      <div class="search-side"><span class="price">¥${dish.price}</span>${qtyHTML(dish.id, state.cart[dish.id] || 0)}</div>
+    </div>`;
+  }
+
+  function renderSearchResults() {
+    const input = $('searchInput');
+    const body = $('searchBody');
+    const query = norm(input.value);
+    if (!query) {
+      body.innerHTML = `<div class="search-block"><h3>最近搜索</h3><div class="chips">${['番茄', '鸡蛋', '汤', '轻食', '甜点'].map((tag) => `<button class="chip" data-chip="${tag}">${tag}</button>`).join('')}</div></div><div class="search-block"><h3>全部菜品</h3></div>${dishes.map(searchRowHTML).join('')}`;
+      return;
+    }
+    const results = dishes.filter((dish) => [dish.name, dish.ingredients, catName(dish.cat)].some((value) => norm(value).includes(query)));
+    if (!results.length) {
+      body.innerHTML = `<div class="empty-card"><strong>没有找到“${esc(input.value.trim())}”</strong>换个菜名、食材或分类试试，例如“番茄”“汤”。</div>`;
+      return;
+    }
+    body.innerHTML = `<div class="search-block"><h3>找到 ${results.length} 道菜</h3></div>${results.map(searchRowHTML).join('')}`;
+  }
+
+  function syncQtyControls(id) {
+    const qty = state.cart[id] || 0;
+    document.querySelectorAll(`.qty-control[data-id="${id}"]`).forEach((el) => { el.outerHTML = qtyHTML(id, qty); });
+  }
+
+  function updateCheckout() {
+    const { count, total } = cartTotals();
+    shell.classList.toggle('has-cart', count > 0);
+    $('checkoutBadge').textContent = count;
+    $('checkoutTotal').textContent = `¥${total}`;
+  }
+
+  function updateFavUI() {
+    const count = dishes.filter((dish) => dish.fav).length;
+    $('favCountBanner').textContent = count;
+    $('favCountPill').textContent = count;
+    $('favPill').classList.toggle('active', state.favFilter);
+    $('favPill').setAttribute('aria-pressed', String(state.favFilter));
+    document.querySelectorAll('[data-fav-id]').forEach((button) => {
+      const dish = byId(button.dataset.favId);
+      if (!dish) return;
+      button.classList.toggle('active', dish.fav);
+      button.setAttribute('aria-label', dish.fav ? '取消收藏' : '收藏');
+    });
+  }
+
+  function flyToCart(source) {
+    const target = document.querySelector('#checkoutBar .cart-icon-wrap');
+    if (!target || !source || state.tab !== 'home' || !target.offsetWidth) return;
+    const s = source;
+    const t = target.getBoundingClientRect();
+    const ball = document.createElement('div');
+    ball.className = 'fly-ball';
+    ball.textContent = '＋';
+    ball.style.left = `${s.left + s.width / 2 - 13}px`;
+    ball.style.top = `${s.top + s.height / 2 - 13}px`;
+    $('flyLayer').appendChild(ball);
+    if (!ball.animate) { ball.remove(); return; }
+    const dx = t.left + t.width / 2 - (s.left + s.width / 2);
+    const dy = t.top + t.height / 2 - (s.top + s.height / 2);
+    const animation = ball.animate([
+      { transform: 'translate(0,0) scale(1)', opacity: 1 },
+      { transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 64}px) scale(.86)`, opacity: .95, offset: .55 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.24)`, opacity: .12 }
+    ], { duration: 560, easing: 'cubic-bezier(.25,.8,.25,1)' });
+    animation.onfinish = () => {
+      ball.remove();
+      target.classList.remove('pulse');
+      void target.offsetWidth;
+      target.classList.add('pulse');
+    };
+    setTimeout(() => ball.remove(), 900);
+  }
+
+  function updateQty(id, delta, source) {
+    if (!byId(id)) return;
+    const sourceRect = source?.getBoundingClientRect();
+    const prev = state.cart[id] || 0;
+    const next = Math.max(0, prev + delta);
+    if (next === prev) return;
+    if (next === 0) delete state.cart[id]; else state.cart[id] = next;
+    saveData();
+    syncQtyControls(id);
+    updateCheckout();
+    renderCart();
+    renderFavorites();
+    if ($('searchPage').classList.contains('open')) renderSearchResults();
+    if (next > prev && sourceRect) flyToCart(sourceRect);
+  }
+
+  let programmaticUntil = 0;
+  function setActiveCategory(catId) {
+    state.activeCat = catId;
+    categoriesEl.querySelectorAll('.cat-btn').forEach((button) => {
+      const active = button.dataset.cat === catId;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function scrollToCategory(catId) {
+    if (catId === 'all') {
+      programmaticUntil = performance.now() + 500;
+      setActiveCategory('all');
+      dishScroll.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const section = document.getElementById(`sec-${catId}`);
+    if (!section) {
+      toast('这个分类暂时没有菜品');
+      return;
+    }
+    programmaticUntil = performance.now() + 650;
+    setActiveCategory(catId);
+    dishScroll.scrollTo({ top: section.offsetTop - 18, behavior: 'smooth' });
+  }
+
+  dishScroll.addEventListener('scroll', () => {
+    if (performance.now() < programmaticUntil) return;
+    if (dishScroll.scrollTop < 8) { setActiveCategory('all'); return; }
+    const sections = [...dishScroll.querySelectorAll('.dish-section')];
+    if (!sections.length) return;
+    const probe = dishScroll.scrollTop + 42;
+    let current = 'all';
+    for (const section of sections) {
+      if (section.offsetTop <= probe) current = section.dataset.cat;
+    }
+    if (current !== state.activeCat) setActiveCategory(current);
+  }, { passive: true });
+
+  function switchTab(tab) {
+    if (tab === 'cart' && state.tab !== 'cart') cartReturn = state.tab;
+    state.tab = tab;
+    shell.dataset.tab = tab;
+    document.querySelectorAll('.view').forEach((view) => view.classList.toggle('active', view.id === `view-${tab}`));
+    document.querySelectorAll('.nav-btn').forEach((button) => button.classList.toggle('active', button.dataset.tab === tab));
+    if (tab === 'favorites') renderFavorites();
+    if (tab === 'cart') renderCart();
+    if (tab === 'me') renderMe();
+    if (tab === 'garden') { renderGarden(); $('gardenReturnCart').hidden = cartEntries().length === 0; }
+    if (tab === 'home') updateCheckout();
+  }
+
+  function openSearch() {
+    const page = $('searchPage');
+    page.classList.add('open');
+    page.setAttribute('aria-hidden', 'false');
+    renderSearchResults();
+    setTimeout(() => $('searchInput').focus(), 180);
+  }
+
+  function closeSearch() {
+    const page = $('searchPage');
+    page.classList.remove('open');
+    page.setAttribute('aria-hidden', 'true');
+    $('searchInput').blur();
+  }
+
+  function jumpToDish(id) {
+    const dish = byId(id);
+    if (!dish) return;
+    if (state.favFilter && !dish.fav) {
+      state.favFilter = false;
+      updateFavUI();
+      renderDishes();
+    }
+    switchTab('home');
+    const card = dishList.querySelector(`.dish-card[data-id="${id}"]`);
+    if (!card) return;
+    setActiveCategory(dish.cat);
+    programmaticUntil = performance.now() + 700;
+    dishScroll.scrollTo({ top: Math.max(0, card.offsetTop - 70), behavior: 'smooth' });
+    card.classList.remove('highlight');
+    void card.offsetWidth;
+    card.classList.add('highlight');
+    setTimeout(() => card.classList.remove('highlight'), 1600);
+  }
+
+  function stockIcon(name) {
+    const icons = [['番茄','🍅'],['西红柿','🍅'],['蛋','🥚'],['胡萝卜','🥕'],['黄瓜','🥒'],['青椒','🫑'],['辣椒','🌶️'],['土豆','🥔'],['玉米','🌽'],['菌','🍄'],['菇','🍄'],['米','🍚'],['面','🍜'],['鸡','🍗'],['肉','🥩'],['鱼','🐟'],['虾','🦐'],['葱','🌱'],['蒜','🧄'],['姜','🫚'],['奶','🥛'],['豆','🫘']];
+    return (icons.find(([key]) => name.includes(key)) || ['', '🥬'])[1];
+  }
+  function renderGarden() {
+    const items = state.stock;
+    $('gardenCount').textContent = items.length + ' 种食材 · ' + items.filter(i=>i.amount>0).length + ' 种有库存';
+    $('gardenNote').textContent = items.length ? '点击圆形食材卡片可修改库存。每道菜按设置的单份用量扣减。' : '小菜园还是空的。添加家里真实剩余的食材，写新菜时就可以直接选择。';
+    $('gardenGrid').innerHTML = items.map(i=>`<button class="stock-card ${i.amount===0?'depleted':''}" data-stock-id="${i.id}" aria-label="编辑 ${esc(i.name)}"><span class="stock-symbol" aria-hidden="true">${stockIcon(i.name)}</span><span class="stock-name">${esc(i.name)}</span><b class="stock-amount">${i.amount} ${esc(i.unit)}</b></button>`).join('') + `<button class="stock-card stock-new" data-new-stock aria-label="添加食材"><span class="stock-symbol">＋</span><span class="stock-name">添加食材</span></button>`;
+
+  }
+  function deductionPlan(entries) {
+    const needs = new Map(), missing = [], short = [];
+    for (const {dish,qty} of entries) {
+      if (!dish.recipe?.length) { missing.push(dish.name); continue; }
+      for (const r of dish.recipe) needs.set(r.id, rounded((needs.get(r.id)||0)+r.amount*qty));
+    }
+    for (const [id,amount] of needs) {
+      const item = stockById(id);
+      if (!item) { short.push('关联食材已移除'); continue; }
+      if (amount > item.amount) short.push(item.name + ' 还差 ' + rounded(amount-item.amount) + item.unit);
+    }
+    return {needs,missing,short};
+  }
+  function completeCheckout() {
+    const entries = cartEntries(), plan = deductionPlan(entries);
+    if (!entries.length || plan.missing.length || plan.short.length) { toast('请先关联食材并补齐库存'); return false; }
+    for (const [id,amount] of plan.needs) stockById(id).amount = rounded(stockById(id).amount-amount);
+    state.cart = {}; state.prepared.clear();
+    renderDishes(); renderFavorites(); renderCart(); renderGarden(); updateCheckout();
+    switchTab('garden');
+    savedToast('吃完啦！小菜园库存已更新');
+    return true;
+  }
+  function openStock(id = null) {
+    editingStock = id ? stockById(id) : null;
+    if (id && !editingStock) return;
+    const form = $('stockForm');
+    form.reset();
+    form.elements.unit.disabled = !!editingStock;
+    if (editingStock) {
+      form.elements.name.value = editingStock.name;
+      form.elements.amount.value = editingStock.amount;
+      form.elements.unit.value = editingStock.unit;
+    }
+    $('stockTitle').textContent = editingStock ? '修改食材库存' : '添加食材';
+    $('removeStock').hidden = !editingStock;
+    $('sheetMask').classList.add('open');
+    $('stockSheet').classList.add('open');
+    $('stockSheet').setAttribute('aria-hidden','false');
+  }
+  function renderRecipeHint() {
+    $('recipeHint').textContent = state.stock.length ? '单位与库存一致；每份数量 × 结算份数。' : '小菜园还是空的，请先添加食材。';
+    $('addRecipeRow').disabled = !state.stock.length;
+  }
+  function addRecipeRow(value = {}) {
+    if (!state.stock.length) { renderRecipeHint(); return; }
+    const row = document.createElement('div'); row.className = 'recipe-row';
+    row.innerHTML = `<select class="recipe-select" aria-label="选择食材" required><option value="">选择食材</option>${state.stock.map(i=>`<option value="${i.id}">${esc(i.name)} · ${i.amount}${esc(i.unit)}</option>`).join('')}</select><div><input class="recipe-amount" aria-label="每份用量" type="number" min="0.001" max="999999" step="0.001" required placeholder="用量"><div class="recipe-unit"></div></div><button class="recipe-remove" type="button" aria-label="移除此食材">×</button>`;
+    const select = row.querySelector('select'), amount = row.querySelector('input');
+    select.value = value.id || ''; amount.value = value.amount || '';
+    const updateUnit = () => { row.querySelector('.recipe-unit').textContent = stockById(select.value)?.unit || ''; };
+    select.addEventListener('change',updateUnit); updateUnit();
+    row.querySelector('button').addEventListener('click',()=>row.remove());
+    $('recipeRows').append(row);
+  }
+  function openSheet(dishId = null) {
+    editingDish = dishId ? byId(dishId) : null;
+    const form = $('writeForm'); form.reset();
+    $('writeTitle').textContent = editingDish ? '编辑菜品配方' : '写一道新菜';
+    $('recipeRows').innerHTML = '';
+    if (editingDish) for (const key of ['name','cat','price','rating']) form.elements[key].value = editingDish[key];
+    if (recipeDraft && recipeDraft.id === dishId) {
+      for (const [key,value] of Object.entries(recipeDraft.fields)) form.elements[key].value = value;
+      recipeDraft.rows.forEach(addRecipeRow); recipeDraft = null;
+    } else if (editingDish?.recipe?.length) editingDish.recipe.forEach(addRecipeRow);
+    else if (state.stock.length) addRecipeRow();
+    renderRecipeHint();
+    $('sheetMask').classList.add('open');
+    $('writeSheet').classList.add('open');
+    $('writeSheet').setAttribute('aria-hidden', 'false');
+  }
+  function closeSheet() {
+    $('sheetMask').classList.remove('open');
+    for (const id of ['writeSheet','stockSheet']) {
+      $(id).classList.remove('open');
+      $(id).setAttribute('aria-hidden','true');
+    }
+  }
+
+  let pressTimer = null;
+  let pressStart = null;
+  let drag = null;
+  function cancelPress() {
+    if (pressTimer) clearTimeout(pressTimer);
+    pressTimer = null;
+    pressStart = null;
+  }
+
+  function beginDrag(start) {
+    pressTimer = null;
+    if (!start || !start.card.isConnected) return;
+    const card = start.card;
+    const rect = card.getBoundingClientRect();
+    const clone = card.cloneNode(true);
+    clone.classList.add('drag-clone');
+    clone.style.width = `${rect.width}px`;
+    clone.style.left = `${rect.left}px`;
+    clone.style.top = `${rect.top}px`;
+    $('flyLayer').appendChild(clone);
+    card.classList.add('dragging-source');
+    card.style.touchAction = 'none';
+    drag = { active: true, card, clone, pointerId: start.pointerId, offsetY: start.y - rect.top, section: card.closest('.dish-section') };
+    document.body.classList.add('is-dragging');
+    pressStart = null;
+  }
+
+  function finishDrag(event) {
+    if (pressTimer || pressStart) {
+      if (event && event.pointerId !== undefined && pressStart && event.pointerId !== pressStart.pointerId) return;
+      cancelPress();
+    }
+    if (!drag || !drag.active) return;
+    if (event && event.pointerId !== undefined && event.pointerId !== drag.pointerId) return;
+    drag.card.classList.remove('dragging-source');
+    drag.card.style.touchAction = '';
+    drag.clone.remove();
+    document.body.classList.remove('is-dragging');
+    const section = drag.section;
+    const cat = section.dataset.cat;
+    const visibleIds = [...section.querySelectorAll('.dish-card')].map((el) => el.dataset.id);
+    const visibleSet = new Set(visibleIds);
+    const replacement = [...visibleIds.map((id) => byId(id)).filter(Boolean), ...dishes.filter((dish) => dish.cat === cat && !visibleSet.has(dish.id))];
+    let index = 0;
+    for (let i = 0; i < dishes.length; i += 1) {
+      if (dishes[i].cat === cat) dishes[i] = replacement[index++];
+    }
+    drag = null;
+    savedToast('已调整排序');
+  }
+
+  document.addEventListener('pointerdown', (event) => {
+    const card = event.target.closest('.dish-card');
+    if (!card || event.target.closest('button, input, label, .qty-control')) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    cancelPress();
+    pressStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, card };
+    pressTimer = setTimeout(() => beginDrag(pressStart), 320);
+  });
+
+  window.addEventListener('pointermove', (event) => {
+    if (drag && drag.active) {
+      if (event.pointerId !== drag.pointerId) return;
+      event.preventDefault();
+      drag.clone.style.top = `${event.clientY - drag.offsetY}px`;
+      const cards = [...drag.section.querySelectorAll('.dish-card:not(.dragging-source)')];
+      let placed = false;
+      for (const target of cards) {
+        const rect = target.getBoundingClientRect();
+        if (event.clientY < rect.top + rect.height / 2) {
+          if (drag.card.nextElementSibling !== target) drag.section.insertBefore(drag.card, target);
+          placed = true;
+          break;
+        }
+      }
+      if (!placed && drag.section.lastElementChild !== drag.card) drag.section.appendChild(drag.card);
+      return;
+    }
+    if (pressTimer && pressStart && Math.hypot(event.clientX - pressStart.x, event.clientY - pressStart.y) > 8) cancelPress();
+  }, { passive: false });
+
+  window.addEventListener('pointerup', finishDrag);
+  window.addEventListener('pointercancel', finishDrag);
+
+  document.addEventListener('click', (event) => {
+    const stockCard = event.target.closest('[data-stock-id]');
+    if (stockCard) { openStock(stockCard.dataset.stockId); return; }
+    if (event.target.closest('[data-new-stock]')) { openStock(); return; }
+    const editRecipe = event.target.closest('[data-edit-recipe]');
+    if (editRecipe) { openSheet(editRecipe.dataset.editRecipe); return; }
+    const tabButton = event.target.closest('.nav-btn[data-tab]');
+    if (tabButton) { switchTab(tabButton.dataset.tab); return; }
+    const gotoHome = event.target.closest('[data-goto-home]');
+    if (gotoHome) { switchTab('home'); return; }
+    const openTab = event.target.closest('[data-open-tab]');
+    if (openTab) { switchTab(openTab.dataset.openTab); return; }
+    const catButton = event.target.closest('.cat-btn');
+    if (catButton) { scrollToCategory(catButton.dataset.cat); return; }
+    const addButton = event.target.closest('[data-add]');
+    if (addButton) { updateQty(addButton.dataset.add, 1, addButton); return; }
+    const minusButton = event.target.closest('[data-minus]');
+    if (minusButton) { updateQty(minusButton.dataset.minus, -1, null); return; }
+    const favButton = event.target.closest('[data-fav-id]');
+    if (favButton) {
+      const dish = byId(favButton.dataset.favId);
+      if (!dish) return;
+      dish.fav = !dish.fav; saveData();
+      updateFavUI();
+      renderFavorites();
+      if (state.favFilter) renderDishes();
+      if ($('searchPage').classList.contains('open')) renderSearchResults();
+      toast(dish.fav ? '已收进收藏本' : '已取消收藏');
+      return;
+    }
+    const chip = event.target.closest('[data-chip]');
+    if (chip) { $('searchInput').value = chip.dataset.chip; renderSearchResults(); $('searchInput').focus(); return; }
+    const searchRow = event.target.closest('[data-search-id]');
+    if (searchRow) { const id = searchRow.dataset.searchId; closeSearch(); jumpToDish(id); return; }
+    if (event.target.closest('[data-fav-filter]')) {
+      state.favFilter = false;
+      updateFavUI();
+      renderDishes();
+      dishScroll.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (event.target.closest('#confirmCheckout')) {
+      completeCheckout();
+    }
+  });
+
+  $('favPill').addEventListener('click', () => {
+    state.favFilter = !state.favFilter;
+    updateFavUI();
+    renderDishes();
+    setActiveCategory('all');
+    programmaticUntil = performance.now() + 400;
+    dishScroll.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  $('openSearchBtn').addEventListener('click', openSearch);
+  $('closeSearchBtn').addEventListener('click', closeSearch);
+  $('clearSearchBtn').addEventListener('click', () => { $('searchInput').value = ''; renderSearchResults(); $('searchInput').focus(); });
+  $('searchInput').addEventListener('input', renderSearchResults);
+  $('writeFab').addEventListener('click', () => openSheet(recipeDraft?.id || null));
+  $('backCheckout').addEventListener('click',()=>switchTab(cartReturn === 'cart' ? 'home' : cartReturn));
+  $('addStock').addEventListener('click',()=>openStock());
+  $('closeStockBtn').addEventListener('click',closeSheet);
+  $('addRecipeRow').addEventListener('click',()=>addRecipeRow());
+  $('recipeGoGarden').addEventListener('click',()=>{
+    const form = $('writeForm');
+    recipeDraft = {id:editingDish?.id || null, fields:Object.fromEntries(['name','cat','price','rating'].map(k=>[k,form.elements[k].value])), rows:[...$('recipeRows').querySelectorAll('.recipe-row')].map(row=>({id:row.querySelector('select').value,amount:row.querySelector('input').value}))};
+    closeSheet(); switchTab('garden');
+  });
+  $('stockForm').addEventListener('submit',event=>{
+    event.preventDefault();
+    const f=event.currentTarget, name=f.elements.name.value.trim(), amount=Number(f.elements.amount.value), unit=f.elements.unit.value;
+    if(!name || f.elements.amount.value==='' || !Number.isFinite(amount) || amount<0 || amount>999999 || !gardenUnits.includes(unit)){toast('请填写有效的食材和库存');return;}
+    const duplicate=state.stock.find(i=>i.id!==editingStock?.id && norm(i.name)===norm(name) && i.unit===unit);
+    if(duplicate){toast('已有同名同单位食材，请点击原卡片修改');return;}
+    if(editingStock){
+      editingStock.name=name; editingStock.amount=rounded(amount);
+      for(const d of dishes) if(d.recipe?.some(r=>r.id===editingStock.id)) d.ingredients=d.recipe.map(r=>stockById(r.id)?.name||'').join(' · ');
+    } else state.stock.push({id:newId('s'),name,amount:rounded(amount),unit});
+    closeSheet();renderGarden();renderDishes();renderFavorites();renderCart();savedToast('食材库存已保存');
+    if(recipeDraft) openSheet(recipeDraft.id);
+  });
+  $('removeStock').addEventListener('click',()=>{
+    if(!editingStock)return;
+    if(dishes.some(d=>d.recipe?.some(r=>r.id===editingStock.id))){toast('已有菜品使用此食材，可将库存改为 0');return;}
+    state.stock=state.stock.filter(i=>i.id!==editingStock.id);
+    closeSheet();renderGarden();renderCart();savedToast('食材已移除');
+  });
+  $('closeSheetBtn').addEventListener('click', closeSheet);
+  $('sheetMask').addEventListener('click', closeSheet);
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') { closeSearch(); closeSheet(); } });
+
+  document.addEventListener('change', (event) => {
+    const favCheck = event.target.closest('[data-fav-check]');
+    if (favCheck) { if (favCheck.checked) state.favChecks.add(favCheck.dataset.favCheck); else state.favChecks.delete(favCheck.dataset.favCheck); return; }
+    const prepCheck = event.target.closest('[data-prep-check]');
+    if (prepCheck) { if (prepCheck.checked) state.prepared.add(prepCheck.dataset.prepCheck); else state.prepared.delete(prepCheck.dataset.prepCheck); renderCart(); return; }
+    const meCheck = event.target.closest('[data-me-check]');
+    if (meCheck) { if (meCheck.checked) state.meChecks.add(meCheck.dataset.meCheck); else state.meChecks.delete(meCheck.dataset.meCheck); }
+  });
+
+  $('writeForm').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const name = String(data.get('name') || '').trim();
+    const rows = [...$('recipeRows').querySelectorAll('.recipe-row')];
+    const recipe = [];
+    for (const row of rows) {
+      const id=row.querySelector('select').value, amount=Number(row.querySelector('input').value);
+      if(!stockById(id)||!Number.isFinite(amount)||amount<=0||amount>999999){toast('请选择食材并填写有效用量');return;}
+      if(recipe.some(r=>r.id===id)){toast('同一种食材请合并用量');return;}
+      recipe.push({id,amount:rounded(amount)});
+    }
+    if(!name||!recipe.length){toast('请填写菜名并关联至少一种食材');return;}
+    const cat = String(data.get('cat') || 'hot');
+    const artMap = { hot:'stirfry', soup:'soup', staple:'rice', light:'salad', sweet:'dessert' };
+    const fields = {cat,name,price:Math.max(0,Number(data.get('price'))||0),rating:Math.min(5,Math.max(1,Number(data.get('rating'))||4.8)),recipe,ingredients:recipe.map(r=>stockById(r.id).name).join(' · ')};
+    const wasEditing = !!editingDish;
+    const dish = editingDish || {id:newId('d'),art:artMap[cat]||'stirfry',fav:false};
+    Object.assign(dish,fields);
+    if(!wasEditing) dishes.push(dish);
+    closeSheet(); recipeDraft=null; form.reset();
+    if(state.favFilter){state.favFilter=false;updateFavUI();}
+    renderDishes(); renderFavorites(); renderCart(); updateFavUI(); updateCheckout();
+    if(state.tab!=='cart'){switchTab('home');setTimeout(()=>jumpToDish(dish.id),60);}
+    savedToast(wasEditing?'配方已更新':'已收进手账菜单');
+  });
+
+  let toastTimer = null;
+  function toast(message) {
+    const el = $('toast');
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+
+  renderCategories();
+  renderDishes();
+  renderFavorites();
+  renderCart();
+  renderMe();
+  renderGarden();
+  updateCheckout();
+  updateFavUI();
+  switchTab('home');
+})();
+</script>
+</body>
+</html>

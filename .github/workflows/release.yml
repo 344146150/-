@@ -1,0 +1,22 @@
+name: 发布胡闹厨房 APK
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: 检查并发布同签名 APK
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $apk = ./scripts/prepare-release.ps1 -Tag $env:GITHUB_REF_NAME -OutDir $env:RUNNER_TEMP
+          gh release create $env:GITHUB_REF_NAME $apk --verify-tag --title "胡闹厨房 $env:GITHUB_REF_NAME" --generate-notes

@@ -1,0 +1,15 @@
+/* W1 pantry enhancements: staple, units, autocomplete and inline confirmations. */
+.w1-staple-toggle{display:flex!important;grid-template-columns:none;align-items:center;gap:9px;padding:10px 11px;border:1px dashed #C7DEC9;border-radius:14px;background:var(--greenSoft);color:#48644B!important;font-weight:600!important}
+.w1-staple-toggle input{width:18px!important;height:18px!important;min-width:18px;margin:0;accent-color:var(--brown);flex:0 0 18px}
+.w1-staple-toggle span{display:grid;gap:2px}
+.w1-staple-toggle strong{font-size:13px}
+.w1-staple-toggle small{font-size:11px;font-weight:500;color:#69816A}
+.w1-stock-hint{margin:0;padding:7px 10px;border-radius:11px;background:var(--yellowSoft);color:#6B5116;font-size:12px;line-height:1.45}
+.w1-warning{margin:0;padding:10px 11px;border:1px solid #E8B8B0;border-radius:14px;background:#FBE9E4;color:#8B3E33;font-size:12px;line-height:1.55}
+.w1-warning p{margin:0 0 8px}
+.w1-warning-actions{display:flex;gap:8px;justify-content:flex-end}
+.w1-warning-actions .ghost-btn{margin:0}
+.w1-mini-primary{width:auto;height:36px;padding:0 13px;border-radius:12px;font-size:12px;box-shadow:0 2px 0 var(--brown2)}
+.stock-card.is-staple{border-color:#B9D8C2;background:linear-gradient(145deg,#FFFDF7,#F3FAF4)}
+.stock-card.is-staple .stock-amount{color:#48644B;font-size:11px}
+.sheet #stockForm .w1-staple-toggle input{height:18px}

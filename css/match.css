@@ -1,0 +1,50 @@
+/* W2 matching: home recommendation and pantry can-cook tiers. */
+.w2-pantry-top{display:grid;gap:8px;margin:0 2px 10px}
+.w2-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:var(--paper2);border:1px solid var(--line)}
+.w2-switch button{height:40px;border-radius:12px;font-size:13px;font-weight:700;color:var(--muted);transition:background .16s,color .16s}
+.w2-switch button.active{background:var(--paper);color:var(--brown2);box-shadow:0 2px 7px rgba(82,58,36,.10)}
+.w2-cancook-summary{margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font-size:12px;color:var(--muted)}
+.w2-cancook-summary b{color:var(--brown2)}
+.w2-inline-link{margin-left:auto;color:var(--brown);font-size:12px;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+#view-pantry.w2-pantry-cancook .garden-head,
+#view-pantry.w2-pantry-cancook #gardenGrid,
+#view-pantry.w2-pantry-cancook #gardenNote{display:none!important}
+.w2-cancook-panel{display:grid;gap:13px;margin-bottom:10px}
+.w2-tier{display:grid;gap:8px}
+.w2-tier-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px}
+.w2-tier-head h3{margin:0;font-family:var(--serif);font-size:17px;color:var(--ink)}
+.w2-tier-head span{font-size:11px;font-weight:700;color:var(--muted)}
+.w2-recipe-card{padding:11px 12px;border:1px solid var(--line);border-radius:18px;background:var(--paper);box-shadow:0 5px 13px rgba(82,58,36,.06)}
+.w2-recipe-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.w2-recipe-head h4{margin:0;font-family:var(--serif);font-size:16px;line-height:1.25}
+.w2-badge{flex:0 0 auto;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:800;border:1px solid transparent}
+.w2-badge-complete{background:var(--greenSoft);color:#48644B;border-color:#C7DEC9}
+.w2-badge-partial{background:var(--yellowSoft);color:#6B5116;border-color:#E6D08F}
+.w2-badge-empty{background:var(--paper2);color:var(--muted);border-color:var(--line)}
+.w2-recipe-meta{margin:4px 0 0;font-size:11px;color:var(--muted)}
+.w2-recipe-ingredients{margin:5px 0 0;font-size:12px;color:var(--ink);line-height:1.5}
+.w2-start-btn{margin-top:9px;height:42px!important;font-size:13px!important;box-shadow:0 3px 0 var(--brown2)!important}
+.w2-missing-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px}
+.w2-missing-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:11px;background:#FBF4E7;font-size:12px;color:#6B5116}
+.w2-missing-list li strong{font-weight:800}
+.w2-missing-list li.w2-unit-mismatch{background:#FBEAE6;color:#8B3E33;border:1px solid #EDC4BD}
+.w2-empty-box{padding:16px 13px;border:1px dashed var(--line);border-radius:18px;background:var(--paper);text-align:center;color:var(--muted);font-size:12px;line-height:1.55}
+.w2-empty-box strong{display:block;color:var(--ink);font-family:var(--serif);font-size:15px;margin-bottom:4px}
+.w2-empty-box p{margin:0 0 8px}
+.w2-empty-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.w2-empty-actions .ghost-btn{margin:0;min-height:40px}
+.w2-empty-line{margin:0;padding:12px;border:1px dashed var(--line);border-radius:16px;text-align:center;color:var(--muted);font-size:12px;background:rgba(255,253,247,.55)}
+.w2-recommend-card{margin:0 12px 10px;padding:12px 13px;border:1px solid var(--line);border-radius:22px;background:var(--paper);box-shadow:var(--shadow)}
+.w2-recommend-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.w2-recommend-head h3{margin:0;font-family:var(--serif);font-size:17px}
+.w2-recommend-body{display:flex;align-items:center;gap:10px;margin-top:9px}
+.w2-recommend-photo{width:72px;height:72px;flex:0 0 72px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--paper2)}
+.w2-recommend-photo img{width:100%;height:100%;display:block;object-fit:contain}
+.w2-recommend-copy{min-width:0;flex:1}
+.w2-recommend-copy h4{margin:0;font-family:var(--serif);font-size:18px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w2-recommend-copy p{margin:4px 0 0;font-size:11px;color:var(--muted)}
+.w2-recommend-copy .w2-recommend-ing{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w2-recommend-actions{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;margin-top:10px}
+.w2-recommend-actions .ghost-btn{margin:0;min-height:44px;padding:9px 13px}
+.w2-recommend-cook-btn{height:44px!important;font-size:13px!important;box-shadow:0 3px 0 var(--brown2)!important}
+.w2-recommend-empty-text{margin:8px 0 10px;font-size:12px;color:var(--muted);line-height:1.55}

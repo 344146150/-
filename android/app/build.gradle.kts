@@ -1,0 +1,50 @@
+import org.gradle.api.tasks.Sync
+
+plugins {
+    id("com.android.application")
+}
+
+val webRoot = rootProject.projectDir.parentFile
+val syncWebAssets = tasks.register<Sync>("syncWebAssets") {
+    from(webRoot) {
+        include("index.html")
+        include("assets/**")
+        include("css/**")
+        include("js/**")
+    }
+    into(layout.buildDirectory.dir("generated/hcfAssets/www"))
+}
+
+android {
+    namespace = "com.hunaochufang.app"
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = "com.hunaochufang.app"
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 14
+        versionName = "0.0.14"
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        getByName("main") {
+            assets.srcDir(layout.buildDirectory.dir("generated/hcfAssets"))
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name.startsWith("merge") && name.endsWith("Assets")) {
+        dependsOn(syncWebAssets)
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core:1.20.0")
+}
