@@ -61,6 +61,26 @@ try {
   assert.deepEqual((await stock(3000,used.revision)).stock,[]);
   assert.equal((await run()).items.length,1);
   const change = (kind,value,base,on=true) => run('sync',null,[{kind,name:value.id,value,on,base}]);
+  {
+  const dish={id:'蒸蛋',name:'蒸蛋',category:'mixed',art:'mixed',portion:100000,energy:66000,
+    ingredients:[{name:'鸡蛋',unit:'个',amount:0}],steps:['加水','蒸熟']};
+  const created=await change('recipes',dish,(await run()).revision);
+  assert.deepEqual(created.recipes,[dish]);
+  await user(1);
+  const edit={...dish,steps:['加水','蒸八分钟']};
+  const edited=await change('recipes',edit,created.revision);
+  await user(2);
+  assert.deepEqual((await change('recipes',dish,created.revision)).recipes,[edit]);
+  await assert.rejects(change('recipes',{...dish,steps:[{}]},edited.revision),/invalid_entry/);
+  await assert.rejects(change('recipes',{...dish,credential:'secret'},edited.revision),/invalid_entry/);
+  const ordered=await run('sync',null,[{name:dish.name,on:true,base:edited.revision}]);
+  const cleared=await change('recipes',edit,ordered.revision,false);
+  assert.deepEqual(cleared.recipes,[]);
+  assert.ok(!cleared.items.some(x=>x.name===dish.name));
+  await user(1);
+  assert.deepEqual((await change('recipes',dish,0)).recipes,[]);
+  await user(2);
+  }
   const meal = {id:'m1',name:'面条',date:'2026-01-31',cookedAt:'2026-01-31T11:25:00+08:00',
     ingredients:[{name:'面',amount:155125,unit:'克'}],kcal:null};
   const made=await change('meals',meal,(await run()).revision);
@@ -123,5 +143,5 @@ try {
   assert.equal((await run()).items.length,1);
   await db.exec('set role anon');
   await assert.rejects(run(),/permission denied/);
-  console.log('PASS PostgreSQL | pairing, RLS, two writers, stale replay, inventory, categories, meal corrections, plans, shopping, precise amounts, revocation, expiry, safe reinstall');
+  console.log('PASS PostgreSQL | pairing, RLS, two writers, stale replay, inventory, categories, shared recipes, meal corrections, plans, shopping, precise amounts, revocation, expiry, safe reinstall');
 } finally { await db.close(); }

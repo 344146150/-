@@ -302,6 +302,10 @@
     page.setAttribute('role', 'dialog');
     page.setAttribute('aria-modal', 'true');
     page.setAttribute('aria-label', recipe.name);
+    page.addEventListener('input', () => { page.dataset.dirty = '1'; });
+    page.addEventListener('click', e => {
+      if (e.target.closest('[data-add-prep],[data-remove-prep],[data-add-step],[data-remove-step],[data-clear-thumb],[data-category],[data-pad]')) page.dataset.dirty = '1';
+    });
     page.innerHTML = dishPanelHTML(recipe);
     HCF.views.thumbnail.picker(page.querySelector('.thumb-field'),recipe);
     document.querySelectorAll('#view-home > *, .bottom-nav').forEach(el => {
@@ -320,6 +324,19 @@
         {duration:280,delay:65,fill:'backwards'});
     }
     page.querySelector('button').focus({preventScroll:true});
+  }
+
+  function refreshOpenDish(recipe) {
+    const page = $('dishPage');
+    if (!page || page.dataset.closing) return;
+    if (!recipe) { closeOpenDish(); return; }
+    if (page.dataset.dirty) {
+      const submit = page.querySelector('.detail-save-btn');
+      submit.textContent = '对方已修改，确认覆盖保存';
+      return;
+    }
+    page.innerHTML = dishPanelHTML(recipe);
+    HCF.views.thumbnail.picker(page.querySelector('.thumb-field'),recipe);
   }
 
   function jumpToRecipe(id) {
@@ -630,7 +647,7 @@
     heatHTML: heatHTML,
     starsHTML: starsHTML,
     jumpToRecipe: jumpToRecipe,
-    closeOpenDish: closeOpenDish,
+    closeOpenDish: closeOpenDish, refreshOpenDish,
     flyToCart: flyToCart,
     updateDate: updateDate,
     categoryArt,

@@ -36,7 +36,7 @@ create table if not exists hcf_private.list_entries (
   primary key(kind,id)
 );
 alter table hcf_private.list_entries drop constraint if exists list_entries_kind_check;
-alter table hcf_private.list_entries add constraint list_entries_kind_check check(kind in ('plans','shopping','meals'));
+alter table hcf_private.list_entries add constraint list_entries_kind_check check(kind in ('plans','shopping','meals','recipes'));
 alter table hcf_private.list_entries enable row level security;
 revoke all on hcf_private.list_entries from public,anon,authenticated;
 
@@ -138,7 +138,7 @@ begin
             (measure,quantity,is_staple,wanted,coalesce(excluded.category,s.category));
         if found then touched := true; end if;
         continue;
-      elsif item->>'kind' in ('plans','shopping','meals') then
+      elsif item->>'kind' in ('plans','shopping','meals','recipes') then
         entry := case when wanted then item->'value' else null end;
         if jsonb_typeof(item->'on') is distinct from 'boolean' or length(dish)>40
           or (wanted and (jsonb_typeof(entry) is distinct from 'object'
@@ -150,6 +150,23 @@ begin
           if jsonb_typeof(entry->'completed') is distinct from 'string'
             or entry->>'completed' !~ '^([0-9]{4}-[0-9]{2}-[0-9]{2})?$'
             or entry - array['id','name','completed'] <> '{}'::jsonb then raise exception 'invalid_entry'; end if;
+        elsif wanted and item->>'kind'='recipes' then
+          if entry->>'name' <> dish or jsonb_typeof(entry->'id') <> 'string'
+            or coalesce(entry->>'category','') not in ('hot','mixed','light','soup','staple','sweet','fruit','takeout','canteen')
+            or coalesce(entry->>'art','') !~ '^[a-z-]{1,32}$'
+            or not (entry ?& array['energy','portion'])
+            or exists(select from jsonb_each(entry) f where key in ('energy','portion') and value <> 'null'::jsonb
+              and (jsonb_typeof(value)<>'number' or value::text !~ '^[0-9]{1,9}$' or value::text::numeric>999999000))
+            or jsonb_typeof(entry->'steps') is distinct from 'array'
+            or exists(select from jsonb_array_elements(entry->'steps') x where jsonb_typeof(x)<>'string')
+            or jsonb_typeof(entry->'ingredients') is distinct from 'array'
+            or exists(select from jsonb_array_elements(entry->'ingredients') x where
+              jsonb_typeof(x->'name') is distinct from 'string' or length(btrim(x->>'name')) not between 1 and 200
+              or jsonb_typeof(x->'unit') is distinct from 'string' or length(btrim(x->>'unit')) not between 1 and 64
+              or jsonb_typeof(x->'amount') is distinct from 'number' or x->>'amount' !~ '^[0-9]{1,9}$'
+              or x - array['name','unit','amount'] <> '{}'::jsonb)
+            or entry - array['id','name','category','art','portion','energy','ingredients','steps'] <> '{}'::jsonb
+          then raise exception 'invalid_entry'; end if;
         elsif wanted and item->>'kind'='meals' then
           if jsonb_typeof(entry->'date') is distinct from 'string'
             or entry->>'date' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
@@ -188,12 +205,22 @@ begin
         insert into hcf_private.list_entries as e(kind,id,body,actor,revision)
           values(item->>'kind',dish,entry,who,sig.revision+1)
         on conflict(kind,id) do update set body=excluded.body,actor=who,revision=excluded.revision
-          where (e.revision<=base or (base>0 and e.actor=who)) and e.body is distinct from excluded.body;
+          where (e.revision<=base or (base>0 and e.actor=who)
+            or (base=0 and e.kind='recipes' and e.body->'ingredients'='[]'::jsonb
+              and e.body->'steps'='[]'::jsonb and e.body->'energy'='null'::jsonb
+              and jsonb_array_length(excluded.body->'ingredients')>0))
+            and e.body is distinct from excluded.body;
+        if found and item->>'kind'='recipes' and not wanted then
+          touched := true;
+          update hcf_private.dishes set active=false,actor=who,revision=sig.revision+1 where name=dish and active;
+        end if;
         if found then touched := true; end if;
         continue;
       elsif item ? 'kind' then
         raise exception 'invalid_changes';
       end if;
+      if wanted and exists(select from hcf_private.list_entries where kind='recipes' and id=dish and body is null)
+        then continue; end if;
       -- Keep deletions so that a stale offline add cannot undo a newer removal.
       insert into hcf_private.dishes as d values(dish,wanted,who,sig.revision+1)
       on conflict(name) do update set active=excluded.active,actor=who,revision=excluded.revision
@@ -210,6 +237,8 @@ begin
   if action='unbind' and who <> sig.owner_id then return jsonb_build_object('left',true); end if;
   return jsonb_build_object('revision',sig.revision,'seat',case when who=sig.owner_id then 1 else 2 end,
     'paired',sig.guest_id is not null,'invite',next_invite,
+    'recipes',coalesce((select jsonb_agg(body order by position) from hcf_private.list_entries
+      where kind='recipes' and body is not null),'[]'::jsonb),
     'plans',coalesce((select jsonb_agg(body order by
       case when body->>'completed'<>'' then revision else 0 end,position) from hcf_private.list_entries
       where kind='plans' and body is not null),'[]'::jsonb),

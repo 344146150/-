@@ -746,13 +746,13 @@ test('shared kitchen opt-in, realtime changes in open cart, offline queue and sh
         }}
         close(){}
       };
-      window.remote={seat:1, paired:true, revision:3,plans:[],shopping:[],meals:[],stock:[],items:[{name:'番茄炒蛋',seat:2}]};
+      window.remote={seat:1, paired:true, revision:3,plans:[],shopping:[],meals:[],recipes:[],stock:[],items:[{name:'番茄炒蛋',seat:2}]};
       window.fetch=async (url,options)=>{
         const body=JSON.parse(options.body); calls.push({url,body});
         if(fail) throw new TypeError('Offline');
         if (url.includes('/auth/v1/')) return Response.json({access_token:'temporary',refresh_token:'refresh',expires_in:3600});
         for(const op of body.changes||[]) {
-          if(['shopping','plans'].includes(op.kind)){
+          if(['shopping','plans','recipes'].includes(op.kind)){
             remote[op.kind]=remote[op.kind].filter(row=>row.id!==op.name);
             if(op.on) remote[op.kind].push(op.value);
             remote.revision++;continue;
@@ -792,8 +792,14 @@ test('shared kitchen opt-in, realtime changes in open cart, offline queue and sh
     await page.waitFor("document.querySelector('#sharedKitchen').textContent.includes('待同步')");
     await ev("window.fail=false;window.dispatchEvent(new Event('online'))");
     await page.waitFor("remote.items.length===1 && remote.items[0].name==='青椒肉丝'");
-    assert.ok(await ev("calls.every(c=>!(/pantry|ingredients|meal|stock|photo|kcal|rating/.test(JSON.stringify(c.body))))"));
+    assert.ok(await ev("calls.every(c=>!(/pantry|meals|stock|photo|rating/.test(JSON.stringify(c.body))))"));
     assert.deepEqual(await ev("HCF.store.get().pantry"),[]);
+    await ev(`remote.recipes.push({...remote.recipes[0],id:'蒸蛋',name:'蒸蛋',category:'mixed',steps:['隔水蒸'],energy:92000});remote.revision++;signal()`);
+    await page.waitFor("document.querySelector('#sec-mixed')?.textContent.includes('蒸蛋')");
+    await ev(`document.querySelector('#sec-mixed [data-dish-toggle]').click();remote.recipes.at(-1).steps=['小火蒸'];remote.revision++;signal()`);
+    await page.waitFor("document.querySelector('#dishPage [data-step-input]')?.value==='小火蒸'");
+    await ev("remote.recipes.pop();remote.revision++;signal()");
+    await page.waitFor("!document.querySelector('#dishPage') && !HCF.store.get().recipes.some(r=>r.name==='蒸蛋')");
     await click('.bottom-nav [data-route=pantry]');
     await click('#addStock');
     assert.deepEqual(await ev("[...document.querySelectorAll('#stockFilters button')].map(b=>b.textContent)"),['全部','肉','菜','调料','水果','零食']);
@@ -835,7 +841,7 @@ test('shared kitchen opt-in, realtime changes in open cart, offline queue and sh
     assert.equal(await ev("document.querySelector('#w4ManualName').value"),'暂未提交');
     await click('[data-w4-delete]');
     await page.waitFor("remote.shopping.length===0");
-    assert.ok(await ev("calls.every(c=>!(/ingredients|meals|userId|pantry|photo|kcal|rating/.test(JSON.stringify(c.body))))"));
+    assert.ok(await ev("calls.every(c=>!(/meals|userId|pantry|photo|rating/.test(JSON.stringify(c.body))))"));
     assert.deepEqual(page.consoleErrors,[]);
   } finally { await page.close(); }
 });
@@ -859,7 +865,7 @@ test('upgrade keeps a v0.0.10 binding and merges stock once without duplicating 
       window.sent=[];
       window.fetch=async (url,options)=>{
         sent.push([url,options.headers.Authorization,JSON.parse(options.body)]);
-        return Response.json({seat:2,paired:true,items:[],plans:[],shopping:[],meals:[],revision:14,
+        return Response.json({seat:2,paired:true,items:[],plans:[],shopping:[],meals:[],recipes:HCF.store.get().recipes.map(r=>({...r,id:r.name,energy:null})),revision:14,
           stock:[{name:'番茄',amount:125500,unit:'克',staple:false}]});
       }`});
     for (const first of [true,false]) {
@@ -870,7 +876,8 @@ test('upgrade keeps a v0.0.10 binding and merges stock once without duplicating 
       const [url,token,body]=await ev("sent[0]");
       assert.match(url,/\/rpc\/hcf_sync$/);
       assert.equal(token,'Bearer existing');
-      assert.deepEqual(body.changes, first ? [
+      assert.equal(body.changes.filter(op=>op.kind==='recipes').length,first ? await ev('HCF.store.get().recipes.length') : 0);
+      assert.deepEqual(body.changes.filter(op=>op.kind!=='recipes'), first ? [
         {kind:'stock',name:'番茄',amount:320125,unit:'克',staple:false,category:'菜',on:true,base:0}
       ] : []);
       assert.equal(await ev("HCF.store.get().pantry[0].id"),id);

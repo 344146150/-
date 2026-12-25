@@ -12,7 +12,7 @@
 - 可选的两人实时同步（自建 Supabase）
 - 启动时检查 GitHub Release 更新
 
-当前版本为 `0.0.14`（versionCode `14`），安装包见 [Releases](https://github.com/344146150/-/releases/latest)。
+当前版本为 `1.0.0`（versionCode `15`），安装包见 [Releases](https://github.com/344146150/-/releases/latest)。
 
 ## 目录
 
@@ -23,7 +23,7 @@
 | `supabase/` | 两人同步数据库脚本 |
 | `tests/`、`test/` | Node 领域测试与 Chrome 无头浏览器测试 |
 | `docs/` | 需求、设计、部署与更新文档 |
-| `dist/` | 当前发布的 APK |
+| `dist/` | 发布用 APK |
 | `scripts/prepare-release.ps1` | 发布前 APK 校验脚本 |
 
 ## 本地运行
@@ -56,7 +56,7 @@ node --test test/*.test.js tests/*-domain.test.mjs tests/w5-backup.test.mjs test
 
 ## 两人同步
 
-不绑定也可以单机使用。已绑定的两台设备会同步点菜单、库存、计划、购物清单和饮食记录，包括已有历史。照片、评分和库存显示顺序留在本机。需要两人同步时，按 [docs/dev/双人厨房使用与部署.md](docs/dev/双人厨房使用与部署.md) 自建 Supabase 项目并在应用内配置。
+不绑定也可以单机使用。已绑定的两台设备会同步首页菜谱、点菜单、库存、计划、购物清单和饮食记录，包括已有历史。照片、评分和库存显示顺序留在本机。需要两人同步时，按 [docs/dev/双人厨房使用与部署.md](docs/dev/双人厨房使用与部署.md) 自建 Supabase 项目并在应用内配置。
 
 ## 文档
 

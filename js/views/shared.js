@@ -51,11 +51,23 @@
     } finally { clearTimeout(timeout); }
   }
 
-  const lists = ['plans','shopping','meals'];
+  const lists = ['plans','shopping','meals','recipes'];
   function listRow(kind, row) {
     const {id,name,completed,unit,amount,sources,checked,manual,invalid,invalidReason} = row;
     if (typeof id !== 'string' || !id || id.length > 40 || typeof name !== 'string' || !name.trim() ||
         name.length > 120) throw Error('清单条目格式错误');
+    if (kind === 'recipes') {
+      const {category,art,energy,portion,steps,ingredients} = row;
+      const amountOK = n => Number.isSafeInteger(n) && n >= 0 && n <= 999999000;
+      if (id !== name || !Object.hasOwn(HCF.domain.recipes.ART_BY_CATEGORY,category) ||
+          typeof art !== 'string' || !/^[a-z-]{1,32}$/.test(art) ||
+          ![energy,portion].every(n => n === null || amountOK(n)) ||
+          !Array.isArray(steps) || steps.some(s => typeof s !== 'string') ||
+          !Array.isArray(ingredients) || ingredients.some(x => !x || typeof x.name !== 'string' || !x.name.trim() ||
+            typeof x.unit !== 'string' || !x.unit.trim() || !amountOK(x.amount))) throw Error('菜谱格式错误');
+      return {id,name,category,art,energy,portion,steps:[...steps],
+        ingredients:ingredients.map(({name,unit,amount}) => ({name,unit,amount}))};
+    }
     if (kind === 'meals') {
       const {date,cookedAt,kcal,ingredients} = row;
       const amountOK = n => Number.isSafeInteger(n) && n >= 0 && n <= 999999000;
@@ -80,6 +92,9 @@
 
   function localList(kind) {
     const model = store.get();
+    if (kind === 'recipes') return model.recipes.map(r => listRow(kind,{
+      ...r,id:r.name,energy:r.kcalPer100g ?? null,portion:r.portion ?? null
+    }));
     if (kind === 'meals') return model.meals.map(m => listRow(kind,{...m,name:m.recipeName}));
     return (kind === 'plans' ? model.prefs.plans : model.shopping).map(row => listRow(kind,row));
   }
@@ -221,7 +236,9 @@
     const changed = names.length !== desired.size || names.some(n => !desired.has(n));
     const oldItems = JSON.stringify(state.items);
     const merged = Object.fromEntries(lists.map(kind => [kind,[...rows[kind].values()]]));
-    const listChanged = lists.some(kind => JSON.stringify(localList(kind)) !== JSON.stringify(merged[kind]));
+    const differs = kind => JSON.stringify(localList(kind)) !== JSON.stringify(merged[kind]);
+    const recipesChanged = differs('recipes');
+    const listChanged = recipesChanged || lists.some(kind => kind !== 'recipes' && differs(kind));
     const needsSave = changed || stockChanged || listChanged;
     if (needsSave && ($('view-cook').classList.contains('active') || $('w4ShoppingPage')?.classList.contains('open')) && document.querySelector('dialog[open]:not(:has(.cart-pills,.diary-days,.meal-edit))')) {
       // A re-render would detach the quantity field being edited.
@@ -230,6 +247,31 @@
     }
     if (needsSave) {
       const next = store.util.clone(store.get());
+      const previousRecipes = new Map(next.recipes.map(r => [r.name,r]));
+      const discarded = [];
+      // Older clients can still order a dish without sending its recipe.
+      for (const name of desired) {
+        const existing = previousRecipes.get(name);
+        if (!rows.recipes.has(name) && existing) {
+          const row = localList('recipes').find(r => r.name === name);
+          rows.recipes.set(name,row);
+          merged.recipes.push(row);
+        }
+      }
+      if (recipesChanged) {
+        for (const recipe of previousRecipes.values()) {
+          if (rows.recipes.has(recipe.name)) continue;
+          HCF.domain.recipes.remove(next,recipe.id);
+          discarded.push(recipe.coverPhotoId);
+        }
+        next.recipes = merged.recipes.map(row => {
+          const recipe = previousRecipes.get(row.name) || {id:store.util.newId('r'),rating:null,price:0,coverPhotoId:null};
+          const {name,category,art,portion,energy,steps,ingredients} = row;
+          return {...recipe,name,category,categoryEdited:true,art,portion,kcalPer100g:energy,steps,ingredients,
+            summary:ingredients.map(i => i.name).join(' · ')};
+        });
+        next.prefs.recipeOrder = next.recipes.map(r => r.id);
+      }
       next.prefs.plans = merged.plans;
       next.shopping = merged.shopping;
       const local = new Map(next.meals.map(m => [m.id,m]));
@@ -254,28 +296,35 @@
         }
       }
       for (const name of desired) {
-        if (names.includes(name)) continue;
         let recipe = next.recipes.find(r => r.name === name);
+        if (recipe && next.prefs.cart[recipe.id]) continue;
         if (!recipe) {
           recipe = store.normalize({version:next.version,recipes:[{name,id:store.util.newId('shared')}]}).recipes[0];
           next.recipes.push(recipe);
         }
         next.prefs.cart[recipe.id] = 1;
       }
-      const previous = {names:state.names,stock:state.stock,plans:state.plans,shopping:state.shopping,meals:state.meals};
+      const previous = {names:state.names,stock:state.stock,plans:state.plans,shopping:state.shopping,meals:state.meals,recipes:state.recipes};
       Object.assign(state,merged);
       state.names = [...desired];
       state.stock = next.pantry.map(stockFields);
+      const openId = document.querySelector('#dishPage [data-detail-form]')?.dataset.detailForm;
+      const open = openId && store.util.findRecipe(store.get(),openId);
+      const oldRecipe = open && localList('recipes').find(r => r.name === open.name);
       if (!store.commitMeal(next)) {
         Object.assign(state,previous);
         throw Error('保存失败，请检查存储空间');
+      }
+      discarded.forEach(id => HCF.views.thumbnail.discard(id));
+      if (open && JSON.stringify(oldRecipe) !== JSON.stringify(rows.recipes.get(open.name))) {
+        HCF.views.home.refreshOpenDish(store.util.findRecipe(next,openId));
       }
     }
     state.stock = store.get().pantry.map(stockFields);
     Object.assign(state,{pending,items:result.items,revision:result.revision,paired:result.paired,seat:result.seat});
     persist();
-    if (!changed && (stockChanged || listChanged)) HCF.app.toast(listChanged ? '双人清单已同步' : '小菜园库存已同步');
-    if (changed || oldItems !== JSON.stringify(state.items)) {
+    if (!changed && (stockChanged || listChanged)) HCF.app.toast(recipesChanged ? '首页菜谱已同步' : listChanged ? '双人清单已同步' : '小菜园库存已同步');
+    if (listChanged || changed || oldItems !== JSON.stringify(state.items)) {
       HCF.views.kitchen.render();
       const cart = document.querySelector('dialog[open] .cart-pills');
       if (cart) HCF.views.kitchen.drawCart(cart.closest('dialog'));
@@ -335,7 +384,7 @@
 
   function connect() {
     const dialog = HCF.app.sheet('两个人的厨房', `<form id="connectKitchen" class="pair-form">
-      <p>双方共享点菜单、小菜园库存、今日计划、购物清单和每日饮食记录（含历史菜名、时间、热量与用量）。首次合并时同名食材沿用云端数量。照片和评分留在本机。</p>
+      <p>双方共享首页菜谱、点菜单、小菜园库存、今日计划、购物清单和每日饮食记录（含历史菜名、时间、热量与用量）。首次合并时同名食材沿用云端数量。照片和评分留在本机。</p>
       <label>连接码或初始化码<input name="ticket" required autocomplete="off" placeholder="粘贴对方发来的完整连接码"></label>
       <details><summary>第一部手机 · 设置 Supabase</summary>
         <label>项目地址<input name="url" autocomplete="off" placeholder="https://项目编号.supabase.co"></label>
@@ -409,7 +458,7 @@
 
   function account() {
     const dialog = HCF.app.sheet('两个人的厨房', '<div class="pair-form"><b id="syncStatus" role="status"></b>' +
-      '<p>共享点菜单、小菜园库存与分类、今日计划、购物清单和饮食历史。吃完后只需一人确认，双方库存和记录一起更新。断网时保留操作，回到前台后补齐。</p><div id="syncActions"></div></div>');
+      '<p>共享首页菜谱、点菜单、小菜园库存与分类、今日计划、购物清单和饮食历史。吃完后只需一人确认，双方库存和记录一起更新。断网时保留操作，回到前台后补齐。</p><div id="syncActions"></div></div>');
     dialog.querySelector('#syncStatus').textContent = lastStatus;
     showAccount();
   }
