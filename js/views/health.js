@@ -208,8 +208,8 @@
       ${p&&s.nodes.length?'<h4>里程碑 · 预计日期</h4>'+s.nodes.map(n=>row(D.grades[n.rank]+' · '+n.target.toFixed(1)+' kg',h.cards.some(c=>c.key===n.key)?'已领取':n.eta||'待评估')).join('')+hint('按当前计划缺口及每公斤约 7700 kcal 粗估，体重变化并非线性，日期仅作参考。'):''}
       </div>`);
   }
-  function tile(i){
-    return `<div class="h-card rarity${D.grade(i)}" data-art="${i}"><b>${D.grades[D.grade(i)]}</b><span class="h-stars">${'★'.repeat(D.grade(i)+1)}</span><img class="h-art" src="assets/cards/${artwork[i]}.png" alt=""><strong>${D.names[i]}</strong><small>放纵卡</small></div>`;
+  function tile(i,locked=false,used=false){
+    return `<div class="h-card rarity${D.grade(i)}" data-art="${i}"><b>${D.grades[D.grade(i)]}</b><span class="h-stars">${'★'.repeat(D.grade(i)+1)}</span><img class="h-art" src="assets/cards/${artwork[i]}.png" alt=""><strong>${locked?'尚未收集':D.names[i]}</strong><small>放纵卡</small>${locked?'<span class="bag-lock" aria-label="未解锁"></span>':used?'<span class="bag-used">已使用</span>':''}</div>`;
   }
   const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   function reveal(){
@@ -233,29 +233,44 @@
       dot.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translate(${Math.sin(i*2.4)*145}px,${Math.cos(i*2.4)*145}px) rotate(260deg)`}],{duration:1100,delay:480,fill:'both',easing:'ease-out'});
     }
   }
-  function bag(tab='mine'){
-    const h=data(),other=tab==='peer',gallery=tab==='gallery';
-    const cards=other?peer:gallery?h.cards:h.cards.filter(c=>!c.used);
-    const content=cards.slice().reverse().map(c=>`<div>${btn((other?'peerCard:':'card:')+esc(c.id),tile(c.art),'h-tile')}<small>${esc(c.date)} · ${c.used?'已使用':'可使用'}${!other&&hearts.includes(c.id)?' ♥':''}</small></div>`).join('');
-    const d=sheet('美食卡包',`<div class="h-tabs">${[['mine','可使用 '+h.cards.filter(c=>!c.used).length],['gallery','收藏图鉴'],['peer','TA 的卡包']].map(([key,t])=>btn('bag:'+key,t,tab===key?'selected':'')).join('')}</div>
-      ${other?hint(H.views.shared.paired()?syncStatus||'仅可查看和点赞':'先在账户中连接两个人的厨房'):hint('每天可使用 1 张，使用后保留在图鉴。')}
-      ${gallery?hint('已收集 '+new Set(cards.map(c=>c.art)).size+' / 12 款'):''}
-      ${cards.length?`<div class="bag-options"><select aria-label="按稀有度筛选"><option value="">全部稀有度</option>${D.grades.map((g,i)=>`<option value="${i}">${g}</option>`).join('')}</select><button type="button">↓ 最新获得</button></div>`:''}
-      <div class="h-grid">${content}</div><p class="h-note no-match" hidden>这个稀有度暂无卡片。</p>${!content?hint(other?'暂无共享卡片':'还没有卡片。创建计划后，累计记录 8 天可获得首张卡。'):''}`);
+  function bag(tab='mine',d=sheet('美食卡包','')){
+    const h=data(),active=h.cards.filter(c=>!c.used),other=tab==='peer';
+    const collected=new Map(h.cards.map(c=>[c.art,c]));
+    for(const card of active)collected.set(card.art,card);
+    const cards=other?peer:tab==='gallery'?D.names.map((_,art)=>collected.get(art)||{art}):active;
     d.dataset.bag=tab;
-    const picker=d.querySelector('.bag-options select');
-    if(!picker)return;
-    const sort=d.querySelector('.bag-options button'),grid=d.querySelector('.h-grid');
-    const rows=Array.from(grid.children),source=cards.slice().reverse();
-    let newest=true;
-    const update=()=>{
-      const indices=rows.map((_,index)=>index).filter(index=>!picker.value||D.grade(source[index].art)===Number(picker.value));
-      indices.sort((a,b)=>(newest?-1:1)*source[a].date.localeCompare(source[b].date));
-      grid.replaceChildren(...indices.map(i=>rows[i]));
-      d.querySelector('.no-match').hidden=indices.length>0;
+    d.querySelector('header').innerHTML=`<button class="bag-close" data-dismiss aria-label="关闭卡包">×</button><h3>美食卡包</h3>
+      <button class="album-stat" data-h="bag:gallery"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5q0-2 3-2h11q2 0 2 2v14q0 2-2 2H7q-3 0-3-3zM4 18q0-2 3-2h13M9 8h6M9 11h3"/></svg>已集 ${collected.size} / ${D.names.length}</button>`;
+    const body=d.querySelector('.h-body');
+    body.innerHTML=`<nav class="h-tabs" aria-label="卡包分类">${[['mine','可使用<sup>'+active.length+'</sup>'],['gallery','收藏图鉴'],['peer','TA 的卡包']].map(([key,t])=>`<button data-h="bag:${key}" aria-pressed="${tab===key}">${t}</button>`).join('')}</nav>
+      <div class="bag-options"><button class="bag-filter" aria-haspopup="dialog">全部稀有度</button><button class="bag-sort">最新获得</button></div>
+      <div class="bag-scroll"><div class="h-grid"></div></div>`;
+    body.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    const grid=body.querySelector('.h-grid'),picker=body.querySelector('.bag-filter'),sort=body.querySelector('.bag-sort');
+    let rank=-1,order=0;
+    function update(){
+      const rows=cards.slice().reverse().filter(c=>rank===-1||D.grade(c.art)===rank);
+      rows.sort((a,b)=>order===1?D.grade(b.art)-D.grade(a.art):
+        Number(!a.id)-Number(!b.id)||(order===0?-1:1)*String(a.date).localeCompare(String(b.date)));
+      grid.innerHTML=rows.map((c,i)=>{
+        const locked=!c.id;
+        const badge=!other&&hearts.includes(c.id)?'<span class="bag-like">♥</span>':'';
+        return `<button class="h-tile" style="--n:${Math.min(i,5)}" data-h="${locked?'locked':(other?'peerCard:':'card:')+esc(c.id)}">${tile(c.art,locked,c.used)}${badge}</button>`;
+      }).join('');
+      if(!rows.length){
+        const note=other?H.views.shared.paired()?syncStatus||'TA 还没有共享卡片':'连接两个人的厨房后可查看 TA 的卡片':rank===-1?'这里还没有卡片':'这个稀有度暂无卡片';
+        grid.innerHTML=`<div class="bag-empty"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 10V8q0-2-2-2H6q-3 0-3 3v9q0 3 3 3h13q2 0 2-2v-3M3 10V8q0-2 3-3l9-3q2-.5 2 1v3M21 11h-5a2.5 2.5 0 0 0 0 5h5q1 0 1-1v-3q0-1-1-1z"/></svg>${note}${btn('bag:gallery','查看完整图鉴','album-stat')}</div>`;
+      }
+      grid.parentElement.scrollTop=0;
+    }
+    picker.onclick=()=>{
+      const options=['全部稀有度',...D.grades];
+      const dialog=sheet('筛选稀有度',options.map((g,i)=>`<button class="h-row" aria-pressed="${i===rank+1}">${g}${i===rank+1?' ✓':''}</button>`).join(''));
+      dialog.querySelectorAll('.h-row').forEach((button,i)=>button.onclick=()=>{
+        rank=i-1;picker.textContent=options[i];dialog.close();update();
+      });
     };
-    picker.onchange=update;
-    sort.onclick=()=>{newest=!newest;sort.textContent=newest?'↓ 最新获得':'↑ 最早获得';update()};
+    sort.onclick=()=>{order=(order+1)%3;sort.textContent=['最新获得','按稀有度','最早获得'][order];update()};
     update();
   }
   function detail(id,other){
@@ -287,15 +302,17 @@
           }
         }
         card.animate([{opacity:1},{filter:'blur(8px)',opacity:0,transform:'scale(1.25)'}],{duration:reduced()?1:650,fill:'forwards'}).onfinish=()=>{
-          d.close();document.querySelector('[data-bag]')?.close();
+          d.close();
+          const wallet=document.querySelector('dialog[open][data-bag]');
+          if(wallet)bag(wallet.dataset.bag,wallet);
           H.app.toast('今天是放纵日，预算已更新');
         };
-      },850);
+      },900);
     }
     b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);start()};
     b.onkeydown=e=>{if(!e.repeat&&[' ','Enter'].includes(e.key))start()};
     b.oncontextmenu=e=>e.preventDefault();
-    b.onpointerup=b.onpointercancel=b.onkeyup=b.onblur=cancel;
+    b.onpointerup=b.onpointercancel=b.onlostpointercapture=b.onkeyup=b.onblur=cancel;
     d.addEventListener('close',cancel);
   }
   function alarms(){
@@ -334,7 +351,8 @@
         case 'range':range=+id;render();break;
         case 'weigh':d?.close();weigh(id);break;
         case 'weights':sheet('体重记录',h.weights.length?[...h.weights].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).map(w=>btn('weigh:'+esc(w.id),esc(w.date+' '+w.time)+(w.am?' 晨重 ':' 晚重 ')+esc(w.kg)+' kg ›','h-row')).join(''):hint('暂无记录'));break;
-        case 'bag':d?.close();bag(id);break;
+        case 'bag':bag(id,d||undefined);break;
+        case 'locked':sheet('尚未收集',hint('创建计划后，每累计 8 天同时记录体重和饮食可获得奖励。达成体重里程碑也能解锁新卡。'));break;
         case 'card':case 'peerCard':detail(id,act==='peerCard');break;
         case 'like':if(!h.likes.includes(id)){save({likes:[...h.likes,id]});b.textContent='♥ 已点赞';H.views.shared.request()}break;
         case 'claim':{
@@ -369,7 +387,7 @@
     receivedOnce=true;
     peer=next;hearts=result.likes;syncStatus='';
     const d=document.querySelector('[data-bag="peer"]');
-    if(changed&&d&&![...document.querySelectorAll('dialog[open]')].some(x=>x!==d)){d.close();bag('peer')}
+    if(changed&&d&&![...document.querySelectorAll('dialog[open]')].some(x=>x!==d))bag('peer',d);
   }
   H.registerModule('views.health',{mount,render,outbound,receive});
 })(window.HCF);

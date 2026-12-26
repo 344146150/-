@@ -234,7 +234,7 @@
           throw Error('保存缩略图失败');
         }
         HCF.views.thumbnail.discard(id);
-        if (document.querySelector('#dishPage [data-detail-form]')?.dataset.detailForm === recipe.id)
+        if (document.getElementById('dishPage')?.dataset.id === recipe.id)
           HCF.views.home.refreshOpenDish(recipe);
       }
       known.set(name,{id:saved,version:reply.version});
@@ -382,7 +382,7 @@
       Object.assign(state,merged);
       state.names = [...desired];
       state.stock = next.pantry.map(stockFields);
-      const openId = document.querySelector('#dishPage [data-detail-form]')?.dataset.detailForm;
+      const openId = document.getElementById('dishPage')?.dataset.id;
       const open = openId && store.util.findRecipe(store.get(),openId);
       const oldRecipe = open && localList('recipes').find(r => r.name === open.name);
       if (!store.commitMeal(next)) {

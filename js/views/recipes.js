@@ -150,7 +150,7 @@
     HCF.app.closeSheets();
     HCF.router.go('home', { replace: true });
     setTimeout(function () {
-      if (HCF.router.current() === 'home' && HCF.views.home) HCF.views.home.jumpToRecipe(target.id);
+      if (HCF.router.current() === 'home' && HCF.views.home) HCF.views.home.jumpToRecipe(target.id,true);
     }, 50);
     HCF.app.toast(result.created ? '已收进手账菜单' : '配方已更新');
   }

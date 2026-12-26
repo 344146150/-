@@ -6,7 +6,7 @@
   const $ = function (id) { return document.getElementById(id); };
 
   const CATEGORIES = [
-    ['all', '全部'], ['hot', '荤菜', 'meat'], ['mixed', '荤素搭配'], ['light', '素菜'], ['soup', '汤'],
+    ['all', '全部'], ['hot', '荤菜', 'meat'], ['mixed', '荤素搭配'], ['light', '素菜'], ['soup', '汤品'],
     ['staple', '主食'], ['sweet', '零食'], ['fruit', '水果'], ['takeout', '外卖'], ['canteen', '食堂']
   ].map(([id, name, icon = id]) => ({ id, name, icon }));
 
@@ -35,8 +35,6 @@
   };
 
   let activeCat = 'all';
-  let programmaticUntil = 0;
-  let openDishId = null;
 
   function esc(value) {
     return store.util.escapeHtml(value);
@@ -108,7 +106,7 @@
 
   function addButtonHTML(recipeId, inCook) {
     if (inCook) {
-      return '<button type="button" class="add-btn in-cook" data-add="' + esc(recipeId) + '" aria-label="已在做饭清单">✓</button>';
+      return '<button type="button" class="add-btn in-cook" data-add="' + esc(recipeId) + '" aria-label="已选，移出做饭清单">✓</button>';
     }
     return '<button type="button" class="add-btn" data-add="' + esc(recipeId) + '" aria-label="加入做饭清单">＋</button>';
   }
@@ -151,7 +149,7 @@
     const ratingAttr = recipe.rating === null || recipe.rating === undefined ? '' : String(recipe.rating);
     return '<div class="dish-detail-panel">' +
       '<form class="dish-detail-form" data-detail-form="' + esc(recipe.id) + '" data-rating-value="' + esc(ratingAttr) + '" novalidate>' +
-        '<header class="dish-detail-head"><button type="button" class="dish-collapse-btn" data-dish-toggle="' + esc(recipe.id) + '">‹ 返回</button><strong>菜品详情</strong>' +
+        '<header class="dish-detail-head"><button type="button" class="dish-collapse-btn" data-dish-toggle="' + esc(recipe.id) + '" aria-label="关闭编辑">×</button><strong>编辑菜品</strong>' +
           addButtonHTML(recipe.id, Boolean(model.prefs.cart[recipe.id])) + '</header>' +
         '<div class="detail-cover"><div class="thumb-field"></div><div><h2>' + esc(recipe.name) + '</h2>' +
         '<button type="button" class="category-field" data-category aria-label="分类" aria-haspopup="dialog" value="' + esc(recipe.category) + '">' + HCF.views.fields.label(recipe.category) + '</button></div></div>' +
@@ -214,7 +212,7 @@
 
   function renderCategories() {
     const host = $('categories');
-    if (!host) return;
+    if (!host || host.childElementCount) return;
     host.innerHTML = CATEGORIES.map(function (category) {
       return '<button class="cat-btn ' + (activeCat === category.id ? 'active' : '') + '" data-cat="' + category.id + '" aria-pressed="' + (activeCat === category.id) + '">' + categoryArt(category.icon) + '<span>' + category.name + '</span></button>';
     }).join('');
@@ -223,8 +221,12 @@
   function renderDishes() {
     const host = $('dishList');
     if (!host) return;
-    const list = orderedRecipes();
-    if (openDishId && !list.some(function (recipe) { return recipe.id === openDishId; })) openDishId = null;
+    const list = orderedRecipes().filter(r => activeCat === 'all' || r.category === activeCat);
+
+    if (!list.length && activeCat !== 'all') {
+      host.innerHTML = '<div class="empty-card"><strong>这个分类还没有菜品</strong><button class="ghost-btn" data-show-all>查看全部</button></div>';
+      return;
+    }
     if (!list.length) {
       host.innerHTML = '<div class="empty-card"><strong>菜单还是空的</strong>点底部中间的＋写一道新菜。<button class="ghost-btn" id="homeWriteEmpty">写新菜</button></div>';
       return;
@@ -250,32 +252,41 @@
       if (active && host.clientWidth) {
         const x = button.getBoundingClientRect().left - host.getBoundingClientRect().left;
         if (x < 0 || x + button.offsetWidth > host.clientWidth)
-          host.scrollTo({left:host.scrollLeft + x - 16, behavior:'smooth'});
+          host.scrollTo({left:host.scrollLeft + x - 16, behavior:reduced()?'instant':'smooth'});
       }
     });
   }
 
-  function scrollToCategory(categoryId) {
-    const scroll = $('dishScroll');
-    if (!scroll) return;
-    if (categoryId === 'all') {
-      programmaticUntil = performance.now() + 500;
-      setActiveCategory('all');
-      scroll.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-    const section = document.getElementById('sec-' + categoryId);
-    if (!section) {
-      HCF.app.toast('这个分类暂时没有菜品');
-      return;
-    }
-    programmaticUntil = performance.now() + 650;
-    setActiveCategory(categoryId);
-    scroll.scrollTo({ top: section.offsetTop, behavior: 'smooth' });
+  function filterCategory(id) {
+    setActiveCategory(id);
+    renderDishes();
+    $('dishScroll').scrollTop = 0;
   }
 
   function cardFor(id) {
     return document.querySelector('#dishList .dish-card[data-id="' + CSS.escape(id) + '"]');
+  }
+
+  function previewHTML(recipe) {
+    const model = store.get(), id = esc(recipe.id);
+    const ingredients = HCF.views.kitchen.ingredientRows(model,recipe,model.prefs.cookDraft[recipe.id]);
+    const rows = ingredients.map(item => `<li><img src="assets/pantry/${HCF.views.pantry.iconFor(item)}.png" alt="">
+      <strong>${esc(item.name)}</strong><span>${item.amount == null ? '用量待填' : decimal.format(item.amount)+' '+esc(item.unit)}</span></li>`);
+    return `<header class="dish-detail-head"><h2>${esc(recipe.name)}</h2>
+      <button class="text-btn" data-edit-dish>编辑</button>
+      <button class="dish-collapse-btn" data-dish-toggle="${id}" aria-label="关闭详情">×</button></header>
+      <div class="dish-preview"><div class="dish-photo">${HCF.views.thumbnail.art(recipe)}</div>
+        <div>★ ${esc(ratingText(recipe.rating))}<strong>${esc(servingText(model,recipe))}</strong></div></div>
+      <div class="prep-tabs"><button aria-pressed="true">食材用量</button><button aria-pressed="false">烹饪步骤</button></div>
+      <div class="preview-body"><ul>${rows.join('') || '<li>还没有食材，点编辑添加</li>'}</ul>
+      <div hidden>${HCF.views.kitchen.stepsHTML(recipe)}</div></div>
+      <button class="primary-btn" data-add="${id}">${model.prefs.cart[recipe.id] ? '✓ 已选，点击移出清单' : '＋ 加入做饭清单'}</button>`;
+  }
+
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function cardTransform(page,card) {
+    const r = card.getBoundingClientRect(), b = page.getBoundingClientRect();
+    return `translate(${r.x-b.x+(r.width-b.width)/2}px,${r.y-b.y+(r.height-b.height)/2}px) scale(${r.width/b.width},${r.height/b.height})`;
   }
 
   function closeOpenDish() {
@@ -283,120 +294,104 @@
     if (!page) return false;
     if (page.dataset.closing) return true;
     page.dataset.closing = 'true';
-    const card = cardFor(openDishId);
-    openDishId = null;
+    page.inert = true;
+    const card = cardFor(page.dataset.id);
     const finish = () => {
-      page.motion?.forEach(anim=>anim.cancel());
-      page.shade?.remove();
+      page.shade.remove();
       page.remove();
       document.querySelectorAll('[data-dish-inert]').forEach(el => { el.inert = false; delete el.dataset.dishInert; });
       card?.querySelector('button')?.focus({ preventScroll: true });
     };
-    if (!card || !page.motion || !page.motion[0].currentTime) finish();
+    if (reduced() || !card?.offsetWidth) finish();
     else {
-      page.motion[0].onfinish = finish;
-      page.motion.forEach(anim => { anim.reverse(); anim.updatePlaybackRate(-1.28); });
+      const timing = {duration:260,easing:'cubic-bezier(.44,0,.3,1)',fill:'forwards'};
+      const start = getComputedStyle(page);
+      const first = {transform:start.transform,opacity:start.opacity};
+      page.getAnimations().forEach(a=>a.cancel());
+      page.shade.animate([{}, {opacity:0}], timing);
+      page.animate([first,{transform:cardTransform(page,card),opacity:.2,borderRadius:'38px'}],timing).finished.then(finish,finish);
     }
     return true;
   }
 
-  function toggleDish(id, point) {
+  function toggleDish(id) {
     if ($('dishPage')) return closeOpenDish();
     const recipe = store.util.findRecipe(store.get(), id);
     const card = cardFor(id);
     if (!recipe || !card) return;
-    openDishId = id;
     const page = document.createElement('section');
     page.id = 'dishPage';
+    page.dataset.id = id;
+    page.className = 'preview';
     page.setAttribute('role', 'dialog');
     page.setAttribute('aria-modal', 'true');
     page.setAttribute('aria-label', recipe.name);
     page.addEventListener('input', () => { page.dataset.dirty = '1'; });
     page.addEventListener('click', e => {
+      if (e.target.closest('[data-edit-dish]')) {
+        page.getAnimations().forEach(a=>a.cancel());
+        page.classList.remove('preview');
+        refreshOpenDish(store.util.findRecipe(store.get(),id));
+        page.scrollTop = 0;
+        page.querySelector('button').focus({preventScroll:true});
+        if (!reduced()) page.animate([{transform:'translateY(22px)',opacity:.5},{}],{duration:230,easing:'ease-out'});
+      }
+      if (e.target.closest('.prep-tabs button')) {
+        page.querySelectorAll('.prep-tabs button').forEach((btn,i)=>{
+          btn.setAttribute('aria-pressed',String(btn===e.target));
+          page.querySelector('.preview-body').children[i].hidden = btn!==e.target;
+        });
+      }
       if (e.target.closest('[data-add-prep],[data-remove-prep],[data-add-step],[data-remove-step],[data-clear-thumb],[data-category],[data-pad]')) page.dataset.dirty = '1';
     });
-    page.innerHTML = dishPanelHTML(recipe);
-    HCF.views.thumbnail.picker(page.querySelector('.thumb-field'),recipe);
+    page.innerHTML = previewHTML(recipe);
     document.querySelectorAll('#view-home > *, .bottom-nav').forEach(el => {
       if (!el.inert) { el.inert = true; el.dataset.dishInert = '1'; }
     });
-    $('view-home').append(page);
-    const rect = page.getBoundingClientRect();
-    const from = card.getBoundingClientRect();
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const edge = [from.top-rect.top,rect.right-from.right,rect.bottom-from.bottom,from.left-rect.left];
-      const start = 'inset(' + edge.map(n=>Math.max(0,n)+'px').join(' ') + ' round 22px)';
-      const shade = page.shade = document.createElement('div');
-      shade.className = 'dish-frost';
-      page.before(shade);
-      const timing = {duration:480,easing:'cubic-bezier(.25,.72,.19,1)',fill:'both'};
-      const surface = document.getElementById('dishList');
-      page.motion = [
-        page.animate([{clipPath:start,opacity:.18},{clipPath:'inset(0px round 0px)',opacity:1}], timing),
-        surface.animate([{scale:'1'},{scale:'.974'}],timing),
-        shade.animate([{backdropFilter:'blur(0px)',opacity:0},{backdropFilter:'blur(9px)',opacity:1}], timing),
-        page.firstElementChild.animate([{transform:'translateY(16px) scale(.96)'},{transform:'none'}],timing)
-      ];
+    const shade = page.shade = document.createElement('div');
+    shade.className = 'dish-frost';
+    shade.onclick = closeOpenDish;
+    $('view-home').append(shade,page);
+    if (!reduced()) {
+      shade.animate([{opacity:0},{opacity:1}],{duration:260});
+      page.animate([{transform:cardTransform(page,card),borderRadius:'38px',opacity:.25},
+        {opacity:1,offset:.32},{transform:'none',opacity:1}],
+        {duration:500,easing:'cubic-bezier(.19,.8,.28,1)'});
     }
-    page.querySelector('button').focus({preventScroll:true});
+    page.querySelector('.dish-collapse-btn').focus({preventScroll:true});
   }
 
   function refreshOpenDish(recipe) {
     const page = $('dishPage');
     if (!page || page.dataset.closing) return;
     if (!recipe) { closeOpenDish(); return; }
+    if (page.classList.contains('preview')) { page.innerHTML = previewHTML(recipe); return; }
     if (page.dataset.dirty) {
-      const submit = page.querySelector('.detail-save-btn');
-      submit.textContent = '对方已修改，确认覆盖保存';
+      page.querySelector('.detail-save-btn').textContent = '对方已修改，确认覆盖保存';
       return;
     }
     page.innerHTML = dishPanelHTML(recipe);
     HCF.views.thumbnail.picker(page.querySelector('.thumb-field'),recipe);
   }
 
-  function jumpToRecipe(id) {
+  function jumpToRecipe(id, edit = false) {
     const recipe = store.util.findRecipe(store.get(), id);
     if (!recipe) return;
     if (HCF.router.current() !== 'home') HCF.router.replace('home');
-    else renderDishes();
+    filterCategory('all');
     requestAnimationFrame(() => {
       const card = cardFor(id);
       if (!card) return;
-      setActiveCategory(recipe.category);
-      programmaticUntil = performance.now() + 500;
       card.scrollIntoView({block:'center',behavior:'instant'});
       toggleDish(id);
+      if (edit) $('dishPage')?.querySelector('[data-edit-dish]')?.click();
     });
   }
 
-  function flyToCart(sourceRect) {
-    const target = document.querySelector('#checkoutBar .cart-icon-wrap');
-    if (!target || !sourceRect || HCF.router.current() !== 'home' || !target.offsetWidth) return;
-    const rect = target.getBoundingClientRect();
-    const ball = document.createElement('div');
-    ball.className = 'fly-ball';
-    ball.textContent = '＋';
-    ball.style.left = (sourceRect.left + sourceRect.width / 2 - 13) + 'px';
-    ball.style.top = (sourceRect.top + sourceRect.height / 2 - 13) + 'px';
-    $('flyLayer').appendChild(ball);
-    if (!ball.animate) {
-      ball.remove();
-      return;
-    }
-    const dx = rect.left + rect.width / 2 - (sourceRect.left + sourceRect.width / 2);
-    const dy = rect.top + rect.height / 2 - (sourceRect.top + sourceRect.height / 2);
-    const animation = ball.animate([
-      { transform: 'translate(0,0) scale(1)', opacity: 1 },
-      { transform: 'translate(' + dx * 0.55 + 'px,' + (dy * 0.55 - 64) + 'px) scale(.86)', opacity: 0.95, offset: 0.55 },
-      { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.24)', opacity: 0.12 }
-    ], { duration: 560, easing: 'cubic-bezier(.25,.8,.25,1)' });
-    animation.onfinish = function () {
-      ball.remove();
-      target.classList.remove('pulse');
-      void target.offsetWidth;
-      target.classList.add('pulse');
-    };
-    setTimeout(function () { ball.remove(); }, 900);
+  function pulseCart(id) {
+    if (reduced()) return;
+    cardFor(id)?.querySelector('[data-add]')?.animate([{scale:'.78'},{scale:'1.12'},{scale:'1'}],{duration:285,easing:'ease-out'});
+    $('checkoutBadge').animate([{scale:'.85'},{scale:'1.3'},{scale:'1'}],{duration:380});
   }
 
   function paintRatingEditor(editor, value) {
@@ -574,6 +569,8 @@
       HCF.app.toast(result.error);
       return;
     }
+    const category = form.querySelector('[data-category]').value;
+    if (activeCat !== 'all' && activeCat !== category) filterCategory(category);
     closeOpenDish();
     HCF.app.toast('菜品设置已保存');
   }
@@ -604,20 +601,25 @@
     view.addEventListener('click', function (event) {
       if (event.target.closest('#homeWriteEmpty')) { HCF.router.go('recipes'); return; }
       const toggle = event.target.closest('[data-dish-toggle]');
-      if (toggle) { toggleDish(toggle.dataset.dishToggle, event); return; }
+      if (toggle) { toggleDish(toggle.dataset.dishToggle); return; }
       const category = event.target.closest('.cat-btn');
-      if (category) { scrollToCategory(category.dataset.cat); return; }
+      if (category) { filterCategory(category.dataset.cat); return; }
+      if (event.target.closest('[data-show-all]')) { filterCategory('all'); return; }
       if (handlePanelAction(event)) return;
       const add = event.target.closest('[data-add]');
       if (add) {
-        if (HCF.views.kitchen.addDish(add.dataset.add, add) && add.closest('#dishPage')) {
-          add.outerHTML = addButtonHTML(add.dataset.add, true);
-        }
+        if ($('dishPage')?.dataset.closing) return;
+        const id = add.dataset.add;
+        if (store.get().prefs.cart[id]) HCF.views.kitchen.removeDish(id);
+        else HCF.views.kitchen.addDish(id);
+        pulseCart(id);
+        if (add.closest('#dishPage.preview')) closeOpenDish();
+        else if (add.closest('#dishPage')) add.outerHTML = addButtonHTML(id,Boolean(store.get().prefs.cart[id]));
         return;
       }
       if (event.target.closest('button, input, select, textarea, label, a, form')) return;
       const card = event.target.closest('#dishList .dish-card');
-      if (card) toggleDish(card.dataset.id, event);
+      if (card) toggleDish(card.dataset.id);
     });
     view.addEventListener('submit', function (event) {
       const form = event.target.closest('[data-detail-form]');
@@ -635,19 +637,6 @@
     });
     const search = $('openSearchBtn');
     if (search) search.addEventListener('click', function () { HCF.router.go('search'); });
-    const dishScroll = $('dishScroll');
-    if (dishScroll) dishScroll.addEventListener('scroll', function () {
-      if (performance.now() < programmaticUntil) return;
-      if (dishScroll.scrollTop < 8) { setActiveCategory('all'); return; }
-      const sections = Array.from(dishScroll.querySelectorAll('.dish-section'));
-      if (!sections.length) return;
-      const probe = dishScroll.scrollTop + 42;
-      let current = 'all';
-      sections.forEach(function (section) {
-        if (section.offsetTop <= probe) current = section.dataset.cat;
-      });
-      if (current !== activeCat) setActiveCategory(current);
-    }, { passive: true });
     mountRatings(view);
     setInterval(updateDate, 30000);
     document.addEventListener('visibilitychange', updateDate);
@@ -663,7 +652,7 @@
     starsHTML: starsHTML,
     jumpToRecipe: jumpToRecipe,
     closeOpenDish: closeOpenDish, refreshOpenDish,
-    flyToCart: flyToCart,
+    pulseCart,
     updateDate: updateDate,
     categoryArt,
     categories: CATEGORIES

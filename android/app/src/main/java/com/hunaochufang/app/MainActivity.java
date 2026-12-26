@@ -98,6 +98,13 @@ public class MainActivity extends Activity {
         "})();";
 
     private WebView webView;
+    private int topInset;
+
+    private void applyTopInset() {
+        webView.evaluateJavascript("document.documentElement.style.setProperty('--top', (" +
+            topInset + "/window.devicePixelRatio)+'px')", null);
+    }
+
     private ValueCallback<Uri[]> pendingFileChooser;
     private Uri pendingCameraUri;
     private File pendingCameraFile;
@@ -163,6 +170,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 Log.d(TAG, "pageFinished " + url);
+                applyTopInset();
                 view.evaluateJavascript(BRIDGE_SCRIPT, null);
             }
         });
@@ -197,7 +205,10 @@ public class MainActivity extends Activity {
             Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
             FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) webView.getLayoutParams();
             params.leftMargin = safeArea.left;
-            params.topMargin = safeArea.top;
+            if (topInset != safeArea.top) {
+                topInset = safeArea.top;
+                applyTopInset();
+            }
             params.rightMargin = safeArea.right;
             params.bottomMargin = Math.max(safeArea.bottom, ime.bottom);
             webView.setLayoutParams(params);

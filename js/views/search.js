@@ -87,7 +87,7 @@
       }
       const add = event.target.closest('[data-add]');
       if (add) {
-        HCF.views.kitchen.addDish(add.dataset.add, add);
+        HCF.views.kitchen.addDish(add.dataset.add);
         return;
       }
       const row = event.target.closest('[data-search-id]');

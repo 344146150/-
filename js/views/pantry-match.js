@@ -116,7 +116,7 @@
       if (start) {
         const recipe = store.util.findRecipe(store.get(), start.dataset.w2StartCook);
         if (!recipe) return;
-        if (HCF.views.kitchen) HCF.views.kitchen.addDish(recipe.id, start);
+        if (HCF.views.kitchen) HCF.views.kitchen.addDish(recipe.id);
         HCF.router.go('cook');
       }
     });

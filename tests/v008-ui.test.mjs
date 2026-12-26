@@ -241,7 +241,7 @@ test('v0.0.8 fixed layout, merged hero, 0.0.5 dish cards, tab highlight and full
     await shot(page,'home');
     const ev = page.evaluate;
     assert.deepEqual(await ev("[...document.querySelectorAll('.cat-btn')].map(el=>el.innerText.trim())"),
-      ['全部','荤菜','荤素搭配','素菜','汤','主食','零食','水果','外卖','食堂']);
+      ['全部','荤菜','荤素搭配','素菜','汤品','主食','零食','水果','外卖','食堂']);
     assert.ok(await ev("[...document.querySelectorAll('.cat-btn img')].every(i=>i.naturalWidth>0)"));
     assert.ok(await ev("!document.querySelector('.drag-tip')"));
     assert.equal(await ev("document.querySelector('.dish-card [role=slider]')"),null);
@@ -253,7 +253,12 @@ test('v0.0.8 fixed layout, merged hero, 0.0.5 dish cards, tab highlight and full
     await page.waitFor("document.querySelector('#dishPage')");
     await sleep(440);
     assert.equal(await ev("document.querySelector('.dish-card').offsetHeight"), before);
-    assert.equal(await ev("document.querySelector('#dishPage').offsetHeight"),844);
+    assert.ok(await ev("document.querySelector('#dishPage.preview').offsetHeight < 844"));
+    await shot(page,'preview');
+    await ev("document.querySelector('#dishPage .prep-tabs button:last-child').click()");
+    assert.ok(await ev("document.querySelector('.preview-body ul').hidden"));
+    await ev("document.querySelector('[data-edit-dish]').click()");
+    await sleep(280);
     assert.equal(await ev("document.querySelectorAll('[data-prep-unit],[data-prep-amount]').length"),0);
     await drag(page,'#dishPage .rating-stars',[.05,.5],[.65,.5]);
     assert.equal(await ev("document.querySelector('[data-detail-form]').dataset.ratingValue"),'3.5');
@@ -383,6 +388,13 @@ test('v0.0.8 name search, cooking checklist, daily intake history, backup and ne
       input.value = '${val}';
       input.dispatchEvent(new Event('input',{bubbles:true}));
     })()`);
+    assert.ok(await ev("document.querySelector('[data-nudge]').disabled"));
+    await click('.cook-ing-row [data-nudge="1"]');
+    await click('.cook-ing-row:nth-child(2) [data-nudge="1"]');
+    assert.deepEqual(await ev("[...document.querySelectorAll('[data-cook-ing]')].map(i=>i.value)"),['10','1']);
+    await click('.cook-ing-row:nth-child(2) [data-nudge="-1"]');
+    assert.ok(await ev("document.querySelector('.cook-ing-row:nth-child(2) [data-nudge]').disabled"));
+    await amount(1, '');
     await amount(0, 140);
     assert.equal(await ev("document.querySelector('.cook-total').textContent"),'');
     await amount(1, 2);
@@ -399,7 +411,8 @@ test('v0.0.8 name search, cooking checklist, daily intake history, backup and ne
     await ev("document.querySelector('dialog[open] input').value='香葱'");
     await click('dialog[open] .primary-btn');
     assert.equal(await ev("document.querySelector('.cook-total').textContent"),'');
-    await click('.cook-ing-row:last-child [data-remove-row]');
+    await click('.cook-ing-row:last-child [data-unit]');
+    await click('dialog[open] [data-remove-row]');
     assert.equal(await ev("document.querySelector('.cook-total').textContent"),'360 kcal');
     await click('[data-cook-check]');
     await click('#confirmCookBtn');
@@ -523,15 +536,44 @@ test('wheel supports strings, wrap, disabled/empty columns and cleanup', async (
   } finally { await page.close(); }
 });
 
+test('dish preview follows the tapped card, toggles the list and respects reduced motion', async () => {
+  const page=await openPage();
+  const run=page.evaluate;
+  try {
+    const motion=await run(`window.tap=s=>document.querySelector(s).click();
+      tap('.cat-btn[data-cat=hot]');
+      tap('.dish-expand-btn');
+      const effect=document.querySelector('#dishPage').getAnimations()[0].effect;
+      [effect.getTiming().duration,effect.getKeyframes()[0].transform]`);
+    assert.equal(motion[0],500);
+    assert.match(motion[1],/translate.*scale/);
+    await run("tap('#dishPage [data-add]')");
+    await page.waitFor("!document.querySelector('#dishPage')");
+    assert.equal(await run("HCF.store.get().prefs.cart.d1"),1);
+    assert.ok(await run("document.querySelector('.cat-btn.active').dataset.cat==='hot'"));
+    await page.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    await run("tap('.dish-expand-btn')");
+    assert.equal(await run("document.querySelector('#dishPage').getAnimations().length"),0);
+    await run("tap('#dishPage [data-add]')");
+    assert.ok(await run("!HCF.store.get().prefs.cart.d1 && !document.querySelector('#dishPage,.dish-frost,[data-dish-inert]')"));
+    assert.deepEqual(page.consoleErrors,[]);
+  } finally { await page.close(); }
+});
+
 test('narrow screen, return to category, edit category and swipe down to dismiss cart', async () => {
   const page = await openPage();
   try {
     const ev=page.evaluate;
     await page.send('Emulation.setDeviceMetricsOverride',{width:320,height:640,deviceScaleFactor:1,mobile:true});
+    await ev("document.querySelector('.cat-btn[data-cat=fruit]').click()");
+    assert.ok(await ev("document.querySelector('[data-show-all]')"));
+    await ev("document.querySelector('[data-show-all]').click()");
+    assert.equal(await ev("document.querySelectorAll('#dishList .dish-card').length"),12);
     await ev("document.querySelector('.cat-btn[data-cat=soup]').click()");
     await sleep(750);
     const before = await ev("document.getElementById('dishScroll').scrollTop");
-    assert.ok(before>0);
+    assert.deepEqual(await ev("[...document.querySelectorAll('#dishList .dish-card')].map(el=>el.dataset.cat)"), ['soup','soup']);
+    assert.equal(before,0);
     await ev("document.querySelector('#sec-soup .dish-photo').click()");
     await sleep(450);
     assert.ok(await ev("document.querySelector('#dishPage').scrollWidth<=320"));
@@ -540,6 +582,7 @@ test('narrow screen, return to category, edit category and swipe down to dismiss
     assert.equal(await ev("document.getElementById('dishScroll').scrollTop"),before);
     await ev("document.querySelector('#sec-soup .dish-photo').click()");
     await sleep(450);
+    await ev("document.querySelector('[data-edit-dish]').click()");
     await ev("document.querySelector('[data-category]').value='takeout';document.querySelector('[data-detail-form]').requestSubmit()");
     await page.waitFor("!document.getElementById('dishPage')");
     await ev("document.querySelector('#sec-takeout [data-add]').click(); document.querySelector('.checkout-cart').click()");
@@ -611,6 +654,7 @@ test('built-in keypad commits decimals, supports replacement and cancels without
       for (const v of values) await click('dialog[open].number-pad [data-key="'+v+'"]');
     };
     await click('.dish-photo');
+    await click('[data-edit-dish]');
     await sleep(440);
     assert.ok(await ev("document.querySelector('[data-detail-kcal]').readOnly"));
     await click('[data-detail-kcal]');
@@ -642,7 +686,8 @@ test('built-in keypad commits decimals, supports replacement and cancels without
     await click('dialog[open] .primary-btn');
     await click('.cook-ing-row:nth-child(2) [data-cook-ing]');
     await keys(2,'done');
-    await click('.cook-ing-row:nth-child(3) [data-remove-row]');
+    await click('.cook-ing-row:nth-child(3) [data-unit]');
+    await click('dialog[open] [data-remove-row]');
     assert.equal(await ev("document.querySelector('.cook-total').textContent"),'259.258 kcal');
     await click('.bottom-nav [data-route=pantry]');
     await click('#addStock');
@@ -813,7 +858,7 @@ test('shared kitchen opt-in, realtime changes in open cart, offline queue and sh
     assert.ok(await ev("!localStorage.getItem('hcf.shared.v1').includes('/9j/')"));
     await ev("window.remoteJpeg=null;remote.thumbs['蒸蛋']=++remote.revision;signal()");
     await page.waitFor("!document.querySelector('#sec-mixed dish-thumb')");
-    await ev(`document.querySelector('#sec-mixed [data-dish-toggle]').click();remote.recipes.at(-1).steps=['小火蒸'];remote.revision++;signal()`);
+    await ev(`document.querySelector('#sec-mixed [data-dish-toggle]').click();document.querySelector('[data-edit-dish]').click();remote.recipes.at(-1).steps=['小火蒸'];remote.revision++;signal()`);
     await page.waitFor("document.querySelector('#dishPage [data-step-input]')?.value==='小火蒸'");
     await ev("remote.recipes.pop();remote.revision++;signal()");
     await page.waitFor("!document.querySelector('#dishPage') && !HCF.store.get().recipes.some(r=>r.name==='蒸蛋')");
@@ -1003,6 +1048,7 @@ test('new dish thumbnail survives reload and ZIP roundtrip, can be replaced and 
     const id=await ev("HCF.store.get().recipes.find(r=>r.name==='香菇饭').id");
     const card='.dish-card[data-id="'+id+'"]';
     await click(card+' .dish-photo');
+    await click('[data-edit-dish]');
     await page.waitFor("document.querySelector('#dishPage dish-thumb img')?.src.startsWith('blob:')");
     await choose('#dishPage','dish-noodles.png');
     await shot(page,'replace-thumb');
@@ -1014,6 +1060,7 @@ test('new dish thumbnail survives reload and ZIP roundtrip, can be replaced and 
     await page.waitFor("document.querySelector('.cart-pill dish-thumb img')?.src.startsWith('blob:')");
     await click('dialog[open] [data-dismiss]');
     await click(card+' .dish-photo');
+    await click('[data-edit-dish]');
     await click('#dishPage [data-clear-thumb]');
     await click('.detail-save-btn');
     await page.waitFor("!document.querySelector('#dishPage')");

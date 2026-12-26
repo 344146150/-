@@ -41,6 +41,7 @@
 
   const intake = HCF.domain.intake;
   const expanded = new Set();
+  const gramSteps = new Map([['猪里脊',50],['面条',50],['香菇',20]]);
 
   function freshRow(model, item) {
     const stock = model.pantry.find(p => p.name === item.name);
@@ -72,13 +73,16 @@
     return `<div class="cook-ing-row">
       <img class="prep-art" src="assets/pantry/${HCF.views.pantry.iconFor(item)}.png" alt="">
       <span class="cook-ing-name">${name}</span>
-      <button type="button" data-nudge="-1" aria-label="减少${name}">−</button>
-      <input type="number" readonly inputmode="none" aria-haspopup="dialog" data-pad="本次用量" class="cook-ing-input" data-cook-ing
-        aria-label="${name}数量" data-ing-name="${name}" data-ing-unit="${unit}"
-        min="0" max="999999" step="0.001" placeholder="数量" value="${item.amount == null ? '' : decimal.format(item.amount)}">
-      <button type="button" class="cook-unit" aria-label="${name}单位" data-unit>${unit} ⌄</button>
-      <button type="button" data-nudge="1" aria-label="增加${name}">+</button>
-      <button type="button" data-remove-row aria-label="本次不使用${name}">×</button>
+      <div class="cook-stepper">
+        <button type="button" data-nudge="-1" aria-label="减少${name}">−</button>
+        <span class="cook-value">
+          <input type="number" readonly inputmode="none" aria-haspopup="dialog" data-pad="本次用量" class="cook-ing-input" data-cook-ing
+            aria-label="${name}数量" data-ing-name="${name}" data-ing-unit="${unit}"
+            min="0" max="999999" step="0.001" placeholder="0" value="${item.amount == null ? '' : decimal.format(item.amount)}">
+          <button type="button" class="cook-unit" aria-label="${name}单位，${unit}" data-unit>${unit}</button>
+        </span>
+        <button type="button" data-nudge="1" aria-label="增加${name}">+</button>
+      </div>
     </div>`;
   }
 
@@ -199,7 +203,7 @@
     refreshHero();
   }
 
-  function addDish(recipeId, source) {
+  function addDish(recipeId) {
     const model = store.get();
     const recipe = store.util.findRecipe(model, recipeId);
     if (!recipe) return false;
@@ -207,11 +211,9 @@
       HCF.app.toast('已经在做饭清单里了');
       return false;
     }
-    const rect = source && typeof source.getBoundingClientRect === 'function' ? source.getBoundingClientRect() : null;
     lastConfirmed = null;
     model.prefs.cart[recipeId] = 1;
     store.commit();
-    if (rect && HCF.views.home && HCF.views.home.flyToCart) HCF.views.home.flyToCart(rect);
     HCF.app.toast('已加入做饭清单');
     return true;
   }
@@ -237,6 +239,10 @@
     for (const input of card.querySelectorAll('[data-cook-ing]')) {
       const {ingName:name, ingUnit:unit} = input.dataset;
       const parsed = parseAmount(input.value);
+      const stepper = input.closest('.cook-stepper');
+      stepper.firstElementChild.disabled = !(parsed.value > 0);
+      stepper.lastElementChild.disabled = parsed.value >= decimal.parse(input.max);
+      input.style.width = Math.max(1,input.value.length) + 'ch';
       if ((!parsed.ok && input.value) || input.validity.badInput) invalid ||= input;
       if (parsed.value && !intake.gramsPerUnit(model, name, unit)) unknown.push(name);
       ingredients.push({name, unit, amount: parsed.ok ? parsed.value : null});
@@ -310,7 +316,13 @@
     const dialog = HCF.app.sheet(name + ' · 选择单位', `<div class="unit-wheel"></div>
       <form><div class="unit-info"><small></small><label class="unit-conversion"><span></span>
         <input type="number" readonly inputmode="none" aria-haspopup="dialog" data-pad="单位克重" min="0.001" max="999999" step="0.001" placeholder="可选，填克重后换算"></label></div>
-        <button class="primary-btn">确定</button></form>`);
+        <button class="primary-btn">确定</button></form>
+      <button class="text-btn danger-link" data-remove-row>本次不使用这项食材</button>`);
+    dialog.querySelector('[data-remove-row]').onclick = () => {
+      input.closest('.cook-ing-row').remove();
+      readCard(card);
+      dialog.close();
+    };
     const label = dialog.querySelector('label');
     const grams = label.querySelector('input');
     function update({unit}) {
@@ -333,7 +345,8 @@
         else delete model.prefs.unitWeights[key];
       }
       input.dataset.ingUnit = unit;
-      button.textContent = unit + ' ⌄';
+      button.textContent = unit;
+      button.setAttribute('aria-label',name+'单位，'+unit);
       readCard(card);
       $('cookList').querySelectorAll('[data-cook-card]').forEach(other => readCard(other, false));
       dialog.close();
@@ -454,7 +467,8 @@
         card.querySelector('[data-extra]').hidden=steps;
       } else if (target.closest('[data-nudge]')) {
         const input=target.closest('.cook-ing-row').querySelector('input');
-        const step=input.dataset.ingUnit==='克'?10:1;
+        const {ingUnit,ingName} = input.dataset;
+        const step = ingUnit === '克' ? gramSteps.get(ingName) || 10 : 1;
         const amount=Math.round((Number(input.value)+Number(target.dataset.nudge)*step)*1000)/1000;
         input.value=Math.min(999999,Math.max(0,amount));
         input.dispatchEvent(new Event('input',{bubbles:true}));
@@ -469,10 +483,6 @@
         toggleLabel();
       } else if (target.closest('[data-unit]')) pickUnit(card, target.closest('[data-unit]'));
       else if (target.closest('[data-extra]')) addExtra(card);
-      else if (target.closest('[data-remove-row]')) {
-        target.closest('.cook-ing-row').remove();
-        readCard(card);
-      }
     });
     view.addEventListener('input', event => {
       const card = event.target.closest('[data-cook-card]');
@@ -494,7 +504,7 @@
     removeDish: removeDish,
     entries: entries,
     updateCheckout: updateCheckout,
-    drawCart,
+    drawCart, ingredientRows, stepsHTML,
     getLastConfirmed: function () { return lastConfirmed; }
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

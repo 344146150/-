@@ -64,8 +64,8 @@
     if (next === 0) delete model.prefs.cart[recipeId];
     else model.prefs.cart[recipeId] = next;
     store.commit();
-    if (next > previous && source && HCF.views.home && HCF.views.home.flyToCart) {
-      HCF.views.home.flyToCart(source.getBoundingClientRect());
+    if (next > previous && source && HCF.views.home && HCF.views.home.pulseCart) {
+      HCF.views.home.pulseCart(recipeId);
     }
     return true;
   }
