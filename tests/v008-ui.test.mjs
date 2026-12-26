@@ -364,6 +364,7 @@ test('v0.0.8 name search, cooking checklist, daily intake history, backup and ne
     await click('.checkout-cart');
     await shot(page,'cart');
     assert.equal(await ev("document.querySelectorAll('.cart-pill').length"),2);
+    await page.evaluate("Promise.all(document.querySelector('dialog').getAnimations().map(a=>a.finished)).then(()=>true)");
     await drag(page,'.cart-pill:nth-child(2) .pill-face',[.86,.5],[.25,.5]);
     await page.waitFor("document.querySelector('.cart-pill:nth-child(2) .pill-delete').offsetWidth > 90");
     assert.ok(await ev("document.querySelectorAll('.pill-face')[1].getBoundingClientRect().left < document.querySelectorAll('.cart-pill')[1].getBoundingClientRect().left"));
@@ -390,6 +391,7 @@ test('v0.0.8 name search, cooking checklist, daily intake history, backup and ne
     await click('.cook-ing-row:nth-child(2) [data-unit]');
     await shot(page,'picker');
     assert.equal(await ev("document.querySelector('dialog input').value"),'50');
+    await page.evaluate("Promise.all(document.querySelector('dialog[open]').getAnimations().map(a=>a.finished)).then(()=>true)");
     await drag(page,'.wheel-column',[.5,.68],[.5,.48]);
     assert.equal(await ev("document.querySelector('.wheel-column').getAttribute('aria-valuetext')"),'只');
     await click('dialog .primary-btn');
@@ -418,8 +420,9 @@ test('v0.0.8 name search, cooking checklist, daily intake history, backup and ne
     assert.deepEqual(await ev('HCF.store.get().meals.map(m=>m.kcal)'),[360000,null,null]);
     assert.equal(await ev('HCF.store.get().pantry[0].amount'),0);
     await click('.bottom-nav [data-route="me"]');
-    assert.equal(await ev("document.querySelector('[data-today-kcal]').textContent"),'360');
-    assert.match(await ev("document.querySelector('.intake-history').textContent"),/360 kcal/);
+    assert.equal(await ev("document.querySelector('[data-today-kcal]').textContent"),'180');
+    assert.match(await ev("document.querySelector('.intake-history').textContent"),/180 kcal/);
+    await click('.h-profile');
     await page.evaluate("document.querySelector('[data-w5-open-backup]').click()");
     await page.waitFor("document.getElementById('w5BackupPage').classList.contains('open')");
     const backupText = await page.evaluate("document.getElementById('w5BackupPage').textContent");

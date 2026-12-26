@@ -95,7 +95,7 @@
     if (kind === 'recipes') return model.recipes.map(r => listRow(kind,{
       ...r,id:r.name,energy:r.kcalPer100g ?? null,portion:r.portion ?? null
     }));
-    if (kind === 'meals') return model.meals.map(m => listRow(kind,{...m,name:m.recipeName}));
+    if (kind === 'meals') return model.meals.filter(m=>!m.id.endsWith("-private")).map(m => listRow(kind,{...m,name:m.recipeName}));
     return (kind === 'plans' ? model.prefs.plans : model.shopping).map(row => listRow(kind,row));
   }
 
@@ -348,11 +348,13 @@
       next.shopping = merged.shopping;
       const local = new Map(next.meals.map(m => [m.id,m]));
       const recipes = new Map(next.recipes.map(r => [r.name,r.id]));
-      next.meals = merged.meals.map(({name,...meal}) => {
+      next.meals = next.meals.filter(m=>m.id.endsWith("-private")).concat(merged.meals.map(({name,...meal}) => {
         const old = local.get(meal.id);
         const recipeId = old?.recipeName === name ? old.recipeId : recipes.get(name) || null;
-        return {id:meal.id,recipeId,recipeName:name,date:meal.date,cookedAt:meal.cookedAt,kcal:meal.kcal,ingredients:meal.ingredients};
-      });
+        const pct = Number(/-p(\d{1,2})$/.exec(meal.id)?.[1]);
+        const share = old?.share || (pct ? (result.seat===2 ? 100-pct : pct) : null);
+        return {...(share ? {share} : {}),id:meal.id,recipeId,recipeName:name,date:meal.date,cookedAt:meal.cookedAt,kcal:meal.kcal,ingredients:meal.ingredients};
+      }));
       if (stockChanged) {
         next.pantry = next.pantry.filter(row => stock.has(row.name));
         for (const row of next.pantry) {
@@ -421,6 +423,7 @@
     disconnect();
     clearTimeout(timer);
     state = null;
+    HCF.views.health?.receive(null);
     persist();
     status(message);
     document.querySelector('#syncStatus')?.closest('dialog').close();
@@ -440,6 +443,12 @@
         if (state.pending.length > 0 && sent.length === 500) again = true;
         else if (action === 'sync') await syncCovers(result);
       }
+      if (state.paired && HCF.views.health) {
+        try {
+          const album = await post(state,'/rest/v1/rpc/hcf_album',HCF.views.health.outbound(),state.access);
+          HCF.views.health.receive(album);
+        } catch (_) { HCF.views.health.receive(null); }
+      } else HCF.views.health?.receive(null);
       listen();
       delay = joined ? 30000 : 5000;
       status(state.pending.length ? '待同步' : !state.paired ? '已连接 · 等待另一人加入' :
@@ -533,7 +542,7 @@
 
   function account() {
     const dialog = HCF.app.sheet('两个人的厨房', '<div class="pair-form"><b id="syncStatus" role="status"></b>' +
-      '<p>共享首页菜谱和缩略图、点菜单、小菜园库存与分类、今日计划、购物清单和饮食历史。吃完后只需一人确认，双方库存和记录一起更新。断网时保留操作，回到前台后补齐。</p><div id="syncActions"></div></div>');
+      '<p>共享首页菜谱和缩略图、点菜单、小菜园库存与分类、今日计划、购物清单、共同饮食历史及卡片和点赞。独食、身体资料和热量计划不共享。吃完后只需一人确认，双方库存和记录一起更新。断网时保留操作，回到前台后补齐。</p><div id="syncActions"></div></div>');
     dialog.querySelector('#syncStatus').textContent = lastStatus;
     showAccount();
   }
@@ -562,5 +571,5 @@
       schedule();
     }
   }
-  HCF.registerModule('views.shared',{mount,byline});
+  HCF.registerModule('views.shared',{mount,byline,seat:()=>state?.seat,paired:()=>!!state?.paired,request:()=>schedule(0)});
 })(window.HCF);

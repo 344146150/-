@@ -36,8 +36,12 @@
   ];
   const fallback = {肉:'pork',菜:'bokchoy',调料:'seasoning',水果:'fruit',零食:'snack'};
 
+  function iconFor(item) {
+    return pictures.find(([match]) => match.test(item.name))?.[1] || fallback[categoryFor(item)] || 'bokchoy';
+  }
+
   function stockCard(item, i, group) {
-    const icon = pictures.find(([match]) => match.test(item.name))?.[1] || fallback[categoryFor(item)];
+    const icon = iconFor(item);
     const esc = store.util.escapeHtml;
     const name = esc(item.name);
     const amount = item.amount == null ? '' : decimal.format(item.amount) + ' ' + item.unit;
@@ -164,14 +168,21 @@
     ensureForm();
     const model = store.get();
     $('stockFilters').innerHTML = categories(filter,true);
-    const items = model.pantry.filter(item => filter === '全部' || categoryFor(item) === filter);
+    const query = $('gardenSearch').value.trim();
+    const items = model.pantry.filter(item => (filter === '全部' || categoryFor(item) === filter) && item.name.includes(query));
     const available = items.filter(function (item) { return item.staple || item.amount > 0; }).length;
-    if ($('gardenCount')) $('gardenCount').textContent = items.length + ' 种食材 · ' + available + ' 种有库存/常备';
+    if ($('gardenCount')) $('gardenCount').textContent = (query ? '匹配 ' : '现有 ') + available + ' 种食材' + (filter==='全部'?'':' · '+filter);
+    const shop = $('gardenShop');
+    if (shop) {
+      shop.onclick = () => HCF.views.shopping.openPage();
+      shop.querySelector('b').textContent = HCF.domain.shopping?.summary(model).unchecked || '';
+    }
     if ($('gardenNote')) {
       $('gardenNote').textContent = items.length
-        ? '点击圆形食材卡片可修改库存。常备食材可留空数量，不参与缺货和扣减。'
+        ? '点击食材卡片可修改库存。常备食材可留空数量，不参与缺货和扣减。'
         : (filter === '全部' ? '小菜园还是空的，先添加家里的食材吧。' : '这个分类还没有食材。');
     }
+    if(query && !items.length) $('gardenNote').textContent='没有找到匹配的食材。';
     if ($('gardenReturnCart')) $('gardenReturnCart').hidden = cartCount() === 0;
     $('sortStock').textContent = sorting ? '完成排序' : '调整顺序';
     $('sortStock').setAttribute('aria-pressed',sorting);
@@ -304,6 +315,7 @@
 
   function mount() {
     ensureForm();
+    $('gardenSearch').oninput = render;
     $('stockCategories').onclick = e => {
       if (!e.target.dataset.stockCategory) return;
       pickedCategory = e.target.dataset.stockCategory;
@@ -317,7 +329,7 @@
     const view = $('view-pantry');
     if (!view) return;
     view.addEventListener('click', function (event) {
-      if (event.target.closest('#sortStock')) { sorting = !sorting; render(); return; }
+      if (event.target.closest('#sortStock')) { sorting = !sorting; $('gardenSearch').value=''; $('gardenSearch').disabled=sorting; render(); return; }
       const move = event.target.closest('[data-move]');
       if (move) { moveStock(move); return; }
       const card = event.target.closest('[data-stock-id]');
@@ -330,6 +342,6 @@
     owner: 'W1',
     mount: mount,
     render: render,
-    openStock: openStock
+    iconFor, openStock: openStock
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

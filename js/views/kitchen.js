@@ -70,11 +70,14 @@
   function rowHTML(item) {
     const name = esc(item.name), unit = esc(item.unit);
     return `<div class="cook-ing-row">
+      <img class="prep-art" src="assets/pantry/${HCF.views.pantry.iconFor(item)}.png" alt="">
       <span class="cook-ing-name">${name}</span>
+      <button type="button" data-nudge="-1" aria-label="减少${name}">−</button>
       <input type="number" readonly inputmode="none" aria-haspopup="dialog" data-pad="本次用量" class="cook-ing-input" data-cook-ing
         aria-label="${name}数量" data-ing-name="${name}" data-ing-unit="${unit}"
         min="0" max="999999" step="0.001" placeholder="数量" value="${item.amount == null ? '' : decimal.format(item.amount)}">
       <button type="button" class="cook-unit" aria-label="${name}单位" data-unit>${unit} ⌄</button>
+      <button type="button" data-nudge="1" aria-label="增加${name}">+</button>
       <button type="button" data-remove-row aria-label="本次不使用${name}">×</button>
     </div>`;
   }
@@ -95,12 +98,12 @@
         <button type="button" class="cook-remove" data-cook-remove="${id}" aria-label="移除${name}">移除</button>
       </div>
       <div class="cook-fold" ${open ? '' : 'inert'}><div><div class="cook-body">
+        <div class="prep-tabs"><button type="button" data-prep="0" aria-pressed="true">食材用量</button><button type="button" data-prep="1" aria-pressed="false">烹饪步骤</button><button type="button" class="text-btn" data-extra>＋ 加食材</button></div>
         <section class="cook-block">
-          <div class="detail-list-head"><h4>原材料</h4><button type="button" class="text-btn" data-extra>＋ 临时添加</button></div>
           <div class="cook-ing-list">${rows.map(rowHTML).join('')}</div>
           <p class="cook-note"></p>
         </section>
-        <section class="cook-block"><h4>做菜流程</h4>${stepsHTML(recipe)}</section>
+        <section class="cook-block" hidden>${stepsHTML(recipe)}</section>
       </div></div></div>
     </article>`;
   }
@@ -138,6 +141,7 @@
     const allChecked = checkedCount === items.length;
     return '<div class="cook-summary">' +
       '<div class="cook-progress"><span>已吃完 ' + checkedCount + ' / ' + items.length + ' 道</span><strong>' + (allChecked ? '可以确认完毕' : '全部勾选后可确认完毕') + '</strong></div>' +
+      '<label class="share-line"><b id="myEnergy">我的份量</b><select id="mealMode"><option value="split">两人平分</option><option value="custom">自定义比例</option><option value="solo">独食 · 仅本机</option></select><input id="myPercent" type="number" min="1" max="99" value="50" aria-label="我吃的百分比" hidden><span hidden>%</span></label>' +
       '<button type="button" class="primary-btn" id="confirmCookBtn"' + (allChecked ? '' : ' disabled') + '>确认完毕</button>' +
       '<p class="cook-summary-hint">按已填用量扣库存（常备除外），只累计可计算的热量。</p>' +
     '</div>';
@@ -151,15 +155,48 @@
     if (!list || !summary) return;
     const model = store.get();
     const items = entries();
+    if (items.length>1 && HCF.router.current()==='cook' && !list.querySelector('.expanded') && !expanded.size && !list.dataset.visited) {
+      expanded.add(items[0].id);
+      list.dataset.visited='1';
+    }
     if (!items.length) {
+      delete list.dataset.visited;
       list.innerHTML = '';
     } else {
       list.innerHTML = items.map(function (entry) { return cardHTML(model, entry.recipe); }).join('');
     }
     list.querySelectorAll('[data-cook-card]').forEach(card => readCard(card, false));
     toggleLabel();
-    summary.innerHTML = renderSummary(model);
+    updateSummary(model);
     updateCheckout();
+  }
+
+  function refreshHero() {
+    const cards=[...$('cookList').querySelectorAll('[data-cook-card]')];
+    const known=cards.every(c=>c.dataset.calories);
+    const total=cards.reduce((sum,c)=>sum+Number(c.dataset.calories||0),0)/decimal.SCALE;
+    const mode=$('mealMode')?.value;
+    const ratio=mode==='solo'?1:mode==='custom'?Number($('myPercent').value)/100:.5;
+    const hour=new Date().getHours();
+    $('cookTitle').textContent=(mode==='solo'?'一人':'双人')+(hour<10?'早餐':hour<16?'午餐':'晚餐');
+    $('cookStats').innerHTML='<strong>'+cards.length+'</strong> 道菜　·　'+(!cards.length?'等你点菜':known?'<strong>'+Math.round(total)+'</strong> 千卡':'热量待填');
+    if ($('myEnergy')) $('myEnergy').textContent=known && ratio>0 && ratio<=1 ? '我的份量 · '+Math.round(total*ratio)+' 千卡':'我的份量';
+  }
+
+  function updateSummary(model) {
+    const summary = $('cookSummary');
+    const mode = $('mealMode')?.value, percent = $('myPercent')?.value;
+    summary.innerHTML = renderSummary(model);
+    if ($('mealMode')) {
+      const select = $('mealMode'), input = $('myPercent');
+      select.onchange = () => {
+        input.hidden = input.nextElementSibling.hidden = select.value !== 'custom';
+        refreshHero();
+      };
+      input.oninput = refreshHero;
+      if (mode) { select.value = mode; input.value = percent; select.onchange(); }
+    }
+    refreshHero();
   }
 
   function addDish(recipeId, source) {
@@ -206,6 +243,8 @@
     }
     const kcal = intake.calculate(model, recipe, ingredients);
     card.querySelector('.cook-total').textContent = calorieText(kcal);
+    card.dataset.calories = kcal ?? '';
+    if(save) refreshHero();
     card.querySelector('.cook-note').textContent = invalid ? '数量最多保留三位小数，范围 0～999999' :
       unknown.length ? '点单位设置每单位克重：' + unknown.join('、') :
       !ingredients.length ? '可临时添加原材料，仅用于这一次做饭。' :
@@ -221,6 +260,7 @@
     return { recipeId, ingredients, invalid, checked };
   }
 
+  // The room's first seat percentage travels in the immutable ID for compatibility with v1.0 servers.
   function confirmCook() {
     const cards = [...$('cookList').querySelectorAll('[data-cook-card]')];
     if (!cards.length) return;
@@ -239,6 +279,15 @@
     const next = store.util.clone(store.get());
     const result = intake.confirmDishes(next, {fromCart:true, dishes});
     if (!result.ok) return HCF.app.toast(result.error);
+    const mode = $('mealMode').value;
+    const share = mode === 'solo' ? 100 : mode === 'split' ? 50 : Number($('myPercent').value);
+    if (!Number.isInteger(share) || share < 1 || (mode === 'custom' && share > 99)) return HCF.app.toast('请填写 1–99 的整数比例');
+    const seatOne = HCF.views.shared.seat() === 2 ? 100-share : share;
+    for (const log of result.logs) {
+      log.share = share;
+      log.id += mode === 'solo' ? '-private' : '-p'+seatOne;
+    }
+    result.total = result.logs.reduce((sum,m)=>sum+(intake.personal(m)||0),0);
     const known = result.logs.filter(log => log.kcal !== null).length;
     const message = [
       known ? '今日已记录 +' + calorieText(result.total) : '',
@@ -398,7 +447,18 @@
     view.addEventListener('click', event => {
       const target = event.target;
       const card = target.closest('[data-cook-card]');
-      if (target.closest('#toggleCook')) {
+      if (target.closest('[data-prep]')) {
+        const steps = target.closest('[data-prep]').dataset.prep === '1';
+        card.querySelectorAll('[data-prep]').forEach(t=>t.setAttribute('aria-pressed',String(t===target)));
+        card.querySelectorAll('.cook-block').forEach((block,j)=>block.hidden=Boolean(j)!==steps);
+        card.querySelector('[data-extra]').hidden=steps;
+      } else if (target.closest('[data-nudge]')) {
+        const input=target.closest('.cook-ing-row').querySelector('input');
+        const step=input.dataset.ingUnit==='克'?10:1;
+        const amount=Math.round((Number(input.value)+Number(target.dataset.nudge)*step)*1000)/1000;
+        input.value=Math.min(999999,Math.max(0,amount));
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+      } else if (target.closest('#toggleCook')) {
         const open = Boolean(view.querySelector('.cook-card:not(.expanded)'));
         view.querySelectorAll('[data-cook-card]').forEach(item => setOpen(item, open));
         toggleLabel();
@@ -420,7 +480,7 @@
       const {checked} = readCard(card);
       if (event.target.matches('[data-cook-check]')) {
         card.classList.toggle('is-checked', checked);
-        $('cookSummary').innerHTML = renderSummary(store.get());
+        updateSummary(store.get());
       }
     });
     mounted = true;

@@ -1,0 +1,68 @@
+.dish-frost{position:fixed;inset:0;z-index:59;background:#49342b20;pointer-events:auto}
+.bottom-nav .nav-btn svg{stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:transparent;width:27px;height:27px;transition:fill .3s}
+.bottom-nav .nav-btn.active svg{fill:#ffc68a8c;animation:tabpop .18s}
+@keyframes tabpop{50%{transform:scale(1.27) translateY(-2px)}}
+.share-line{display:flex;gap:6px;align-items:center;font-size:13px;justify-content:center;margin:8px auto}
+.share-line input{width:54px;padding:6px;border-radius:10px}
+.share-line select,.h-body select{padding:10px;border:1px solid var(--line);border-radius:13px;color:inherit;background:var(--paper);font:inherit}
+#health,.h-body{--leaf:#43755e;--soft:#eaf3e9;color:#493a30;font-size:14px;line-height:1.5}
+#health button,.h-body button{font-family:inherit}
+.h-profile,.h-line,.h-meters,.h-menu>button,.h-menu>button span,.h-check,.h-tabs,.h-week{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.h-profile{width:100%;padding:10px 6px 18px;text-align:left;gap:14px}
+.h-profile img{width:58px;height:58px;background:#ffedd5;border-radius:50%;object-fit:cover;border:3px solid white}
+.h-profile span{flex:1}#health .h-profile strong{font-size:21px}.h-profile b{font-size:25px;color:#9f917f}
+#health small,.h-body small,.h-note{font-size:12px;font-weight:400;color:#867869;display:block}
+.h-note{margin:8px 0;line-height:1.65}
+.h-box{padding:17px;margin-bottom:14px;border:1px solid #efe7dc;border-radius:24px;background:#fffefa;box-shadow:0 5px 15px #735a3307}
+#health .h-line>strong{font-size:16px}.h-chip,.h-tabs button{padding:7px 12px;color:var(--leaf);font-size:13px;background:var(--soft);border-radius:18px;font-weight:600}
+.h-today{background:linear-gradient(115deg,#fffefa 30%,#f3f8ed)}
+.h-meters{justify-content:space-evenly;margin:13px 0 3px;gap:15px}
+#health .h-meters strong{font-size:17px}.h-meters small{margin:3px 0 10px}
+.h-ring{width:min(36vw,136px);aspect-ratio:1;border-radius:50%;padding:11px;background:conic-gradient(#76a38b var(--fill),#e6eee4 0);transition:--fill .8s}
+@property --fill{syntax:'<percentage>';inherits:false;initial-value:0%}
+.h-ring>div{background:#fffefa;border-radius:50%;height:100%;display:grid;place-content:center;text-align:center}
+#health .h-ring strong,#health .h-number{font:700 26px/1.4 system-ui;color:#315947;letter-spacing:-1px}
+.h-ring small{margin:0}.h-link{font-size:12px;color:var(--leaf)}
+.h-scroll{overflow:auto;padding:47px 27px 33px;scrollbar-width:none}
+.h-track,.h-fill{height:7px;background:#eee8df;border-radius:6px;position:relative}
+.h-fill{background:#82b69c;transition:width .7s}
+.h-track i,.h-track b,.h-track button{position:absolute;transform:translateX(-50%);top:-1px}
+.h-track i,.h-track b{width:9px;height:9px;background:white;border:2px solid #d9cdbf;border-radius:50%}
+.h-track b{width:16px;height:16px;top:-5px;background:#528d70;border:3px solid white;box-shadow:0 1px 6px #28503940}
+.h-track button{top:-40px;display:grid;justify-items:center;gap:25px;padding:0}
+.h-track .earned svg{filter:drop-shadow(0 0 6px #ffbd4b)}.h-track .earned small{color:#997347!important}
+.h-tabs{border-radius:16px;padding:4px;background:#f5f3ed;margin:13px 0}
+.h-tabs button{flex:1;background:transparent;font-size:12px;padding:6px 2px;color:#857969}
+.h-tabs button.selected{background:white;color:var(--leaf);box-shadow:0 2px 5px #38281d12}
+.h-chart{width:100%;display:block}.h-menu{padding:5px 17px}
+.h-menu>button,.h-row,.h-report .h-line{width:100%;padding:15px 0;border-bottom:1px solid #f0ebe3;text-align:left;font-size:14px}
+.h-menu>button{font-weight:600}.h-menu>button:last-child{border-bottom:none}
+#view-me .intake-today{display:none}#view-me .intake-card{display:block}
+.h-pair,.h-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.h-body label{min-width:0;display:grid;gap:6px}.h-body select{width:100%;min-width:0}
+.h-body input[type=checkbox],.h-body input[type=radio]{width:auto;accent-color:#548365}
+.h-body label.h-check,.h-tabs label{display:flex;justify-content:start;align-items:center}
+.h-body summary{cursor:pointer;padding:9px 0;color:var(--leaf)}
+.h-body .h-error{color:#a0442c}.h-error:empty{display:none}
+.h-body [hidden],.share-line [hidden]{display:none!important}
+.h-week label{flex:1;position:relative}.h-week input{opacity:0;position:absolute;inset:0}
+.h-week span{text-align:center;padding:7px 0;background:white;border-radius:15px}
+.h-week input:checked+span{background:#53775a;color:white}
+.h-report .primary-btn,.h-report>.h-chip{margin:12px 0;width:100%}
+.h-report h4{font-size:16px;margin:20px 0 0;color:var(--leaf)}
+.h-grid,.h-pop{text-align:center}.h-grid>div{min-width:0}
+.h-tile{width:100%;padding:0}
+.h-card{--edge:#bdcbd0;width:100%;position:relative;padding:10px 12px 13px;background:#fffdfc;border-radius:20px;border:2px solid var(--edge);box-shadow:0 6px 14px #6a55380d;overflow:hidden;margin:0 auto 6px;isolation:isolate}
+.rarity1{--edge:#cabce8}.rarity2{--edge:#e8bc69}.rarity3{--edge:#87c5b8}
+.h-card b{display:block;text-align:left;font:800 13px system-ui;color:#785537;letter-spacing:1px}
+.h-pop .h-card{max-width:min(60vw,240px);font-size:19px}
+.h-pop .h-card:after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 38%,#fff9 50%,transparent 64%);animation:glint 4s infinite;pointer-events:none}
+@keyframes glint{0%,35%{transform:translateX(-110%)}85%,100%{transform:translateX(110%)}}
+.h-prize[open]{margin:auto;border-radius:26px;width:min(88vw,360px);animation:none;overflow:visible}
+.h-prize::backdrop{backdrop-filter:blur(7px);background:#39271666}
+.h-burst,.h-paper{position:fixed;pointer-events:none;margin:-14px}
+.h-paper{width:7px;height:10px;border-radius:3px;margin:0}
+.h-pop .primary-btn{touch-action:none;user-select:none;width:100%;margin-top:14px}
+.charging{animation:charge .85s linear forwards}
+@keyframes charge{to{box-shadow:0 0 18px #f5bc60;background:#749e80;transform:scale(.96)}}
+@media(prefers-reduced-motion:reduce){.bottom-nav .nav-btn.active svg,.h-pop .h-card:after,.charging{animation:none}.h-fill,.h-ring{transition:none}}

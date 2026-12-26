@@ -252,6 +252,7 @@
       id: toText(source.id).slice(0, MAX_ID_CHARS) || newId('meal'),
       recipeId: toText(source.recipeId) || null,
       recipeName: toText(source.recipeName),
+      ...(Number.isInteger(source.share) && source.share>=1 && source.share<=100 ? {share:source.share} : {}),
       date: date,
       cookedAt: toText(source.cookedAt) || localDateTime(new Date()),
       kcal: kcal !== null && kcal >= 0 ? kcal : null,
@@ -354,6 +355,7 @@
         return Boolean(meal.recipeName);
       }) : [],
       servings: legacy ? [] : (Array.isArray(raw.servings) ? raw.servings.map(normalizeServing) : []),
+      ...(raw.health && typeof raw.health === 'object' ? {health:clone(raw.health)} : {}),
       goal: legacy ? { enabled: false, kcal: null } : normalizeGoal(raw.goal),
       shopping: Array.isArray(raw.shopping) ? raw.shopping.map(normalizeShoppingItem) : [],
       prefs: normalizePrefs(raw.prefs, recipes, legacy)

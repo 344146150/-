@@ -404,7 +404,7 @@
   function mount() {
     if (mounted || typeof document === 'undefined') return;
     ensureOverlays();
-    const meView = $('view-me');
+    const meView = $('accountBody') || $('view-me');
     if (meView) meView.addEventListener('click', handleMeClick);
     const page = $('w5BackupPage');
     if (page) page.addEventListener('click', handlePageClick);

@@ -504,6 +504,18 @@ public class MainActivity extends Activity {
     }
 
     private final class WebFileBridge {
+        @JavascriptInterface public void configure(String json) { Reminders.configure(MainActivity.this,json); }
+        @JavascriptInterface public boolean allowed() {
+            return getSystemService(android.app.NotificationManager.class).areNotificationsEnabled();
+        }
+        @JavascriptInterface public void askNotifications() {
+            if (android.os.Build.VERSION.SDK_INT >= 33 && !allowed())
+                runOnUiThread(() -> requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 301));
+        }
+        @JavascriptInterface public void social(String message) {
+            Reminders.show(MainActivity.this, 90, "两个人的厨房", message);
+        }
+
         @JavascriptInterface
         public void ratingTick() {
             runOnUiThread(() -> {

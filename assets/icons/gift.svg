@@ -1,0 +1,13 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox="0 0 50 50">
+<g stroke-linejoin="round" stroke-linecap="round">
+<path d="M24 15C1 18 11-6 21 9l4 7c8-27 25 1 2 0" fill="none" stroke="#ff8f17" stroke-width="5.5"/>
+<path d="M22 13C10 14 12 1 19 7M26 13Q31 0 37 7" fill="none" stroke="#ffcf40" stroke-width="3.3"/>
+<rect x="7" y="17" width="36" height="28" rx="6" fill="url(#box)"/>
+<path d="M7 21h36v6H7" fill="#cf2912" opacity=".42"/>
+<rect x="20.5" y="21" width="9" height="24" fill="url(#bow)"/>
+<rect x="4" y="14" width="42" height="10" rx="3.5" fill="url(#box)"/>
+<path fill="url(#bow)" d="M20 14h10v10H20z"/>
+<path d="M8 16h8m7 0h5m-17 13v6" stroke="#fff" opacity=".58" stroke-width="2"/>
+<path d="M44 2q0 6 6 6-6 0-6 6 0-6-6-6 6 0 6-6M5 25q0 5 5 5-5 0-5 5 0-5-5-5 5 0 5-5" fill="#ffbf20"/>
+</g><defs><linearGradient id="box" x2=".8" y2="1"><stop stop-color="#ff9467"/><stop offset="1" stop-color="#f33018"/></linearGradient>
+<linearGradient id="bow" x2=".3" y2="1"><stop stop-color="#fff4a4"/><stop offset="1" stop-color="#ffb631"/></linearGradient></defs></svg>

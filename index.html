@@ -19,6 +19,8 @@
 <link rel="stylesheet" href="css/v010.css">
 <link rel="stylesheet" href="css/v012.css">
 <link rel="stylesheet" href="css/v014.css">
+<link rel="stylesheet" href="css/health.css">
+<link rel="stylesheet" href="css/journal.css">
 </head>
 <body>
 <div class="app-shell" id="appShell" data-tab="home">
@@ -28,11 +30,11 @@
     <section class="banner home-hero" aria-label="今天想吃点什么">
       <div class="banner-copy">
         <div class="banner-kicker"><img class="brand-logo" data-asset="logo-cat" src="assets/logo-cat.png" alt="" aria-hidden="true"><span id="todayLabel">今日手账 · --月--日</span></div>
-        <h1>今天想吃点什么？</h1>
+        <h1>今天吃点什么？</h1>
         <p>慢慢写，认真吃，把喜欢的菜收进小本子。</p>
         <button class="search-trigger home-search" id="openSearchBtn" type="button" aria-label="搜索菜名">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
-          <span>搜索菜名</span><kbd>搜</kbd>
+          <span>搜索菜名</span><kbd>搜菜</kbd>
         </button>
       </div>
       <div class="banner-art" aria-label="狸花猫厨师插画"><img data-asset="banner-cat" src="assets/banner-cat.png" alt="戴厨师帽和粉色围裙的狸花猫"></div>
@@ -48,7 +50,7 @@
     <div class="checkout-bar" id="checkoutBar">
       <button class="checkout-cart" aria-haspopup="dialog">
         <span class="cart-icon-wrap">
-          <svg viewBox="0 0 24 24"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>
+          <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='currentColor' fill='none' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.9'><path d='M2 10q0-1 2-1h16q2 0 2 1l-2 8q-.4 2-3 2H7q-2.6 0-3-2ZM6 9l4-6m8 6-4-6M9 13l.4 3m5.6-3-.4 3'/></svg>
           <b class="cart-badge" id="checkoutBadge">0</b>
         </span>
         <span class="checkout-info"><small>预估总热量</small><strong id="checkoutTotal">0 道</strong></span>
@@ -59,63 +61,65 @@
 
   <main class="view secondary" id="view-cook">
     <div class="page-head">
-      <div><h2 class="page-title">做饭</h2><p>核对原材料和步骤，吃完勾选后确认完毕。</p></div>
+      <div><h2 class="page-title">做饭清单</h2><p>核对原材料和步骤，吃完勾选后确认完毕。</p></div>
       <button type="button" class="page-tape" id="toggleCook">一键展开</button>
     </div>
+    <div id="cookHero"><div><b id="cookTitle">双人餐</b><div id="cookStats"></div></div><img src="assets/kitchen/pot.png" alt=""></div>
     <div id="cookList"></div>
     <div id="cookSummary"></div>
   </main>
 
   <main class="view secondary" id="view-pantry">
     <div class="garden-banner">
-      <div><span class="garden-kicker">家里的新鲜食材</span><h2>小菜园</h2><p>今天还剩什么？</p></div>
-      <svg class="garden-hero" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 40V20M32 29C14 29 10 17 11 10c14-1 24 6 21 19Zm0-7C32 8 44 4 55 6c0 12-9 20-23 16Z" fill="#B9D8C2" stroke="#527A5B" stroke-width="2.5" stroke-linejoin="round"/><path d="M13 37h38l-6 19H19Z" fill="#E8B894" stroke="#8B5E3C" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 37h40" stroke="#8B5E3C" stroke-width="5" stroke-linecap="round"/></svg>
+      <div><h2>小菜园</h2><p id="gardenCount"></p><button type="button" id="gardenShop">采购清单 <b></b></button></div>
+      <img class="garden-hero" src="assets/kitchen/basket.png" alt="">
     </div>
     <button class="ghost-btn" id="gardenReturnCart" data-route="cook" hidden>← 返回做饭</button>
     <div class="slot" data-slot="pantry.canCook" hidden></div>
-    <div class="garden-head"><div><h3>食材库存</h3><p id="gardenCount">0 种食材</p></div><button class="text-btn" id="sortStock" aria-pressed="false">调整顺序</button><button class="ghost-btn garden-add" id="addStock">＋ 添加食材</button></div>
+    <div class="garden-head"><input id="gardenSearch" type="search" autocomplete="off" aria-label="搜索食材" placeholder="搜索食材"><button class="text-btn" id="sortStock" aria-pressed="false">调整顺序</button><button class="ghost-btn garden-add" id="addStock">＋ 添加食材</button></div>
     <div class="stock-choices" id="stockFilters" role="group" aria-label="按食材分类筛选"></div>
     <div id="gardenGrid"></div>
-    <p class="garden-note" id="gardenNote">点击圆形食材卡片可修改库存。吃完后按本次用量扣减，常备食材除外。</p>
+    <p class="garden-note" id="gardenNote">点击食材卡片可修改库存。吃完后按本次用量扣减，常备食材除外。</p>
   </main>
 
   <main class="view secondary" id="view-me">
-    <div class="profile-card">
-      <div class="profile-avatar"><img data-asset="avatar-cat" src="assets/avatar-cat.png" alt="狸花猫头像"></div>
-      <div><strong>小厨日记</strong><p>把每一顿认真记下来</p></div>
-    </div>
-    <button type="button" id="sharedKitchen" aria-haspopup="dialog">
-      <img src="assets/category-staple.png" alt=""><span>两个人的厨房<small id="sharedStatus" aria-live="polite">未连接 · 仅本机</small></span><b aria-hidden="true">›</b>
-    </button>
+    <div id="health"></div>
     <div class="slot" data-slot="me.intake" hidden></div>
     <div class="page-head plan-head"><h2 class="page-title">今日步骤及计划</h2><button class="ghost-btn" id="addPlan" aria-haspopup="dialog">＋ 添加步骤</button></div>
     <div id="meChecklist"></div>
+    <div id="accountBody" hidden>
+      <div id="identity"></div>
+    <button type="button" id="sharedKitchen" aria-haspopup="dialog">
+      <img src="assets/category-staple.png" alt=""><span>两个人的厨房<small id="sharedStatus" aria-live="polite">未连接 · 仅本机</small></span><b aria-hidden="true">›</b>
+    </button>
     <div class="page-head"><div><h2 class="page-title">手账设置</h2></div></div>
     <div class="settings-card">
       <div class="setting-row"><span>默认单位</span><span>克</span></div>
       <div class="setting-row"><span>主题</span><span>暖白手账</span></div>
       <div class="setting-row"><span>数据备份</span><span>本地 ZIP</span></div>
     </div>
-    <div class="slot" data-slot="me.shopping" hidden></div>
+
     <div class="slot" data-slot="me.backup" hidden></div>
+    </div>
+    <div class="slot" data-slot="me.shopping" hidden></div>
   </main>
 
   <nav class="bottom-nav" aria-label="主导航">
     <button class="nav-btn active" data-route="home">
-      <svg viewBox="0 0 24 24"><path d="M4 11h16"/><path d="M6 11a6 6 0 0 0 12 0"/><path d="M8 20h8"/><path d="M9 7c0-1.5 1-2 1-3"/><path d="M14 7c0-1.5 1-2 1-3"/></svg>
+      <svg aria-hidden="true" xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='currentColor' fill='none' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.9'><path d='M3 12a9 8 0 0 1 18 0v1H3zM2 17h20M8 20h8M10 3h4M7 10l2-2'/></svg>
       <span>点菜</span>
     </button>
     <button class="nav-btn" data-route="cook">
-      <svg viewBox="0 0 24 24"><path d="M4 10h16v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-7Z"/><path d="M2 10h20"/><path d="M9 6c0-1 .8-1.4 1-2.5"/><path d="M14 6c0-1 .8-1.4 1-2.5"/></svg>
+      <svg aria-hidden="true" xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='currentColor' fill='none' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.9'><path d='M5 10h14a1 1 0 0 1 1 1v6q0 4-4 4H8q-4 0-4-4v-6a1 1 0 0 1 1-1ZM2 12h2m16 0h2M4 7q8-3 16 0M10 3h4M8 14v2'/></svg>
       <span>做饭</span>
     </button>
     <button class="nav-btn nav-create" id="writeFab" aria-label="写新菜"><span class="nav-plus">＋</span></button>
     <button class="nav-btn" data-route="pantry">
-      <svg viewBox="0 0 24 24"><path d="M12 16V8m0 3C6 11 4 7 4 4c5 0 8 3 8 7Zm0-3c0-4 4-6 8-6 0 4-3 7-8 7ZM5 15h14l-2 6H7Z"/></svg>
+      <svg aria-hidden="true" xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='currentColor' fill='none' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.9'><path d='M6 13h12q2 0 1 2l-1 4q-.5 2-3 2H9q-2.5 0-3-2l-1-4q-1-2 1-2zM12 13Q12 2 21 2q0 8-9 9M12 12Q3 12 3 5q9 0 9 7Z'/></svg>
       <span>小菜园</span>
     </button>
     <button class="nav-btn" data-route="me">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.4-6 7-6s6.2 2 7 6"/></svg>
+      <svg aria-hidden="true" xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='currentColor' fill='none' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.9'><path d='M3 10Q2 0 6 3l4 3h4l4-3q4-3 3 7 3 11-9 11T3 10zM8 12v1m8-1v1m-6 3q2 2 4 0'/></svg>
       <span>我的</span>
     </button>
   </nav>
@@ -194,6 +198,8 @@
 <script src="js/views/shopping.js"></script>
 <script src="js/views/backup.js"></script>
 <script src="js/views/shared.js"></script>
+<script src="js/domain/health.js"></script>
+<script src="js/views/health.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

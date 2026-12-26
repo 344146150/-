@@ -247,6 +247,11 @@
       const active = button.dataset.cat === categoryId;
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
+      if (active && host.clientWidth) {
+        const x = button.getBoundingClientRect().left - host.getBoundingClientRect().left;
+        if (x < 0 || x + button.offsetWidth > host.clientWidth)
+          host.scrollTo({left:host.scrollLeft + x - 16, behavior:'smooth'});
+      }
     });
   }
 
@@ -281,13 +286,17 @@
     const card = cardFor(openDishId);
     openDishId = null;
     const finish = () => {
+      page.motion?.forEach(anim=>anim.cancel());
+      page.shade?.remove();
       page.remove();
       document.querySelectorAll('[data-dish-inert]').forEach(el => { el.inert = false; delete el.dataset.dishInert; });
       card?.querySelector('button')?.focus({ preventScroll: true });
     };
-    if (!card || matchMedia('(prefers-reduced-motion: reduce)').matches) finish();
-    else page.animate([{clipPath: 'inset(0 round 0px)'}, {clipPath: page.dataset.start}],
-      {duration: 300, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both'}).onfinish = finish;
+    if (!card || !page.motion || !page.motion[0].currentTime) finish();
+    else {
+      page.motion[0].onfinish = finish;
+      page.motion.forEach(anim => { anim.reverse(); anim.updatePlaybackRate(-1.28); });
+    }
     return true;
   }
 
@@ -314,14 +323,20 @@
     $('view-home').append(page);
     const rect = page.getBoundingClientRect();
     const from = card.getBoundingClientRect();
-    const x = Math.max(30, Math.min(rect.width - 30, (point?.detail ? point.clientX : from.left + from.width / 2) - rect.left));
-    const y = Math.max(30, Math.min(rect.height - 30, (point?.detail ? point.clientY : from.top + from.height / 2) - rect.top));
-    page.dataset.start = 'inset(' + [y-29,rect.width-x-29,rect.height-y-29,x-29].join('px ') + 'px round 18px)';
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      page.animate([{clipPath: page.dataset.start}, {clipPath:'inset(0 round 0px)'}],
-        {duration: 400, easing:'cubic-bezier(.22,1,.36,1)'});
-      page.firstElementChild.animate([{opacity:0, transform:'translateY(12px)'}, {opacity:1,transform:'none'}],
-        {duration:280,delay:65,fill:'backwards'});
+      const edge = [from.top-rect.top,rect.right-from.right,rect.bottom-from.bottom,from.left-rect.left];
+      const start = 'inset(' + edge.map(n=>Math.max(0,n)+'px').join(' ') + ' round 22px)';
+      const shade = page.shade = document.createElement('div');
+      shade.className = 'dish-frost';
+      page.before(shade);
+      const timing = {duration:480,easing:'cubic-bezier(.25,.72,.19,1)',fill:'both'};
+      const surface = document.getElementById('dishList');
+      page.motion = [
+        page.animate([{clipPath:start,opacity:.18},{clipPath:'inset(0px round 0px)',opacity:1}], timing),
+        surface.animate([{scale:'1'},{scale:'.974'}],timing),
+        shade.animate([{backdropFilter:'blur(0px)',opacity:0},{backdropFilter:'blur(9px)',opacity:1}], timing),
+        page.firstElementChild.animate([{transform:'translateY(16px) scale(.96)'},{transform:'none'}],timing)
+      ];
     }
     page.querySelector('button').focus({preventScroll:true});
   }
@@ -566,7 +581,7 @@
   function updateDate() {
     const label = $('todayLabel');
     if (!label) return;
-    const text = '今日手账 · ' + store.util.localTodayLabel(new Date());
+    const text = store.util.localTodayLabel(new Date()) + '　周' + '日一二三四五六'[new Date().getDay()];
     if (label.textContent === text) return;
     label.textContent = text;
     if ($('view-me').classList.contains('active')) {

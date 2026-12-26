@@ -126,11 +126,15 @@
     return '约 ' + decimal.format(average) + ' kcal/份';
   }
 
+  function personal(meal) {
+    return meal.kcal == null ? null : Math.round(meal.kcal * (meal.share || 100) / 100);
+  }
+
   function todayTotal(model, date) {
     const target = date || localDate(new Date());
     const list = model && Array.isArray(model.meals) ? model.meals : [];
     return list.reduce(function (total, meal) {
-      if (meal && meal.date === target && Number.isSafeInteger(meal.kcal)) return decimal.add(total, meal.kcal);
+      if (meal && meal.date === target && Number.isSafeInteger(meal.kcal)) return decimal.add(total, personal(meal));
       return total;
     }, 0);
   }
@@ -149,7 +153,7 @@
       const items = byDate.get(date).sort((a,b) => String(a.cookedAt).localeCompare(String(b.cookedAt)));
       return {
         date: date,
-        total: items.reduce(function (sum, meal) { return Number.isSafeInteger(meal.kcal) ? decimal.add(sum, meal.kcal) : sum; }, 0),
+        total: items.reduce(function (sum, meal) { return Number.isSafeInteger(meal.kcal) ? decimal.add(sum, personal(meal)) : sum; }, 0),
         ...(includeMeals ? {meals:items} : {}),
         count: items.length
       };
@@ -291,7 +295,7 @@
     servingText: servingText,
     gramsPerUnit, estimate, calculate,
     isMassUnit: unit => massUnits.has(unit),
-    todayTotal: todayTotal,
+    personal, todayTotal: todayTotal,
     history: history, editMeal,
     confirmDishes: confirmDishes
   });

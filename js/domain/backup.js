@@ -328,6 +328,9 @@
       });
     }
 
+    if (raw.health !== undefined && root.HCF?.domain?.health && !root.HCF.domain.health.validData(raw.health)) {
+      throw new Error('个人手账数据不完整，请检查备份');
+    }
     const goal = raw.goal;
     if (typeof goal.enabled !== 'boolean') throw new Error('每日目标 enabled 必须是布尔值');
     if (goal.kcal !== null && goal.kcal !== undefined && !isNonNegativeInt(goal.kcal)) {
@@ -475,6 +478,7 @@
       batches: clone(model.batches),
       servings: clone(model.servings),
       meals: clone(model.meals || []),
+      ...(model.health ? {health:clone(model.health)} : {}),
       goal: clone(model.goal),
       shopping: clone(model.shopping),
       prefs: clone(model.prefs)

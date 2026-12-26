@@ -36,7 +36,7 @@
       <label>菜名<input name="dish" required maxlength="120" value="${esc(meal.recipeName)}"></label>
       <div class="form-row"><label>日期<input name="date" type="date" required value="${esc(meal.date)}"></label>
       <label>时间<input name="time" type="time" required value="${esc(meal.cookedAt.slice(11,16))}"></label></div>
-      <label>本次热量 · kcal<input name="kcal" readonly inputmode="none" data-pad="本次热量"
+      <label>整道菜热量 · kcal<input name="kcal" readonly inputmode="none" data-pad="本次热量"
         placeholder="未记录" value="${meal.kcal == null ? '' : decimal.format(meal.kcal)}"></label>
       <div class="meal-row-head">原材料用量<button class="text-btn" type="button" data-add-row>＋ 添加原料</button></div>
       <div class="meal-rows">${meal.ingredients.map(ingredientRow).join('')}</div>
@@ -73,7 +73,7 @@
     const list = days.map(day => {
       const entries = day.meals.slice().reverse().map(meal => {
         const time = meal.cookedAt?.slice(11,16) || '';
-        const calories = meal.kcal == null ? '未记录热量' : decimal.format(meal.kcal) + ' kcal';
+        const calories = meal.kcal == null ? '未记录热量' : decimal.format(HCF.domain.intake.personal(meal)) + ' kcal' + (meal.share ? ' · '+meal.share+'%' : '');
         return '<button class="meal-entry" data-meal="' + esc(meal.id) + '"><time>' + esc(time) + '</time><strong>' + esc(meal.recipeName) +
           '</strong><span>' + calories + '</span><b>编辑</b></button>';
       }).join('');
