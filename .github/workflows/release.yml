@@ -19,4 +19,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $apk = ./scripts/prepare-release.ps1 -Tag $env:GITHUB_REF_NAME -OutDir $env:RUNNER_TEMP
-          gh release create $env:GITHUB_REF_NAME $apk --verify-tag --title "胡闹厨房 $env:GITHUB_REF_NAME" --generate-notes
+          $manifest = ./scripts/update-manifest.ps1 -Tag $env:GITHUB_REF_NAME -Apk $apk
+          gh release create $env:GITHUB_REF_NAME $apk $manifest --verify-tag --title "胡闹厨房 $env:GITHUB_REF_NAME" --generate-notes

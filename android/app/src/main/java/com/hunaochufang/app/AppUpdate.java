@@ -33,7 +33,8 @@ import javax.net.ssl.HttpsURLConnection;
 @SuppressWarnings("deprecation") // API 26 and 27 use GET_SIGNATURES and versionCode.
 final class AppUpdate {
     static final int REQUEST_SOURCE = 3005;
-    private static final String FEED = "https://api.github.com/repos/344146150/-/releases/latest";
+    private static final String GITHUB = "https://api.github.com/repos/344146150/-/releases/latest";
+    private static final String FEED = "https://" + BuildConfig.UPDATE_PROJECT + ".supabase.co/functions/v1/hcf-release";
     private static final int MAX_SIZE = 100 * 1024 * 1024;
     private final Activity activity;
     private Thread worker;
@@ -48,50 +49,56 @@ final class AppUpdate {
         apk = new File(activity.getCacheDir(), "updates/kitchen.apk");
         worker = new Thread(() -> {
             apk.delete();
-            try {
-                ByteArrayOutputStream data = new ByteArrayOutputStream();
-                if (!fetch(FEED, data, 65536)) return;
-                JSONObject release = new JSONObject(data.toString("UTF-8"));
-                if (release.optBoolean("draft") || release.optBoolean("prerelease")) return;
-                String tag = release.getString("tag_name");
-                if (!tag.matches("v\\d+\\.\\d+\\.\\d+")) return;
-                String version = tag.substring(1);
-                JSONArray assets = release.getJSONArray("assets");
-                PackageInfo installed = activity.getPackageManager().getPackageInfo(
-                        activity.getPackageName(), PackageManager.GET_SIGNATURES);
-                for (int i = 0; i < assets.length(); i++) {
-                    JSONObject asset = assets.getJSONObject(i);
-                    String name = asset.optString("name");
-                    String digest = asset.optString("digest");
-                    long bytes = asset.optLong("size");
-                    String url = asset.optString("browser_download_url");
-                    if (!"uploaded".equals(asset.optString("state")) ||
-                            !name.matches("hcf-[1-9]\\d{0,9}\\.apk") ||
-                            !digest.matches("sha256:[0-9a-f]{64}") ||
-                            bytes <= 0 || bytes > MAX_SIZE ||
-                            !url.matches("https://github\\.com/[\\w-]+/[\\w.-]+/releases/download/v"
-                                    + Pattern.quote(version) + "/" + name)) continue;
-                    int code = Integer.parseInt(name.substring(4, name.length() - 4));
-                    if (code <= installed.versionCode) continue;
-                    String hash = digest.substring(7);
-                    show(() -> {
-                        String size = String.format(Locale.CHINA, "%.1f MB", bytes / 1048576.0);
-                        AlertDialog prompt = new AlertDialog.Builder(activity)
-                                .setTitle("发现新版本  " + version)
-                                .setMessage("当前版本 " + installed.versionName + "   ·   安装包 " + size
-                                        + "\n下载完成后，由你确认覆盖安装。")
-                                .setNegativeButton("本次跳过", null)
-                                .setPositiveButton("下载更新", (d, i2) -> download(url, hash, bytes, code, version, installed))
-                                .create();
-                        display(prompt);
-                    });
-                    return;
-                }
-            } catch (Exception ignored) {
-                // An unavailable feed must never block the kitchen.
-            }
+            if (!BuildConfig.UPDATE_PROJECT.isEmpty() && checkFeed(FEED)) return;
+            if (!Thread.currentThread().isInterrupted()) checkFeed(GITHUB);
         }, "update-check");
         worker.start();
+    }
+
+    private boolean checkFeed(String address) {
+        try {
+            ByteArrayOutputStream data = new ByteArrayOutputStream();
+            if (!fetch(address, data, 65536)) return false;
+            JSONObject release = new JSONObject(data.toString("UTF-8"));
+            if (release.optBoolean("draft") || release.optBoolean("prerelease")) return false;
+            String tag = release.getString("tag_name");
+            if (!tag.matches("v\\d+\\.\\d+\\.\\d+")) return false;
+            String version = tag.substring(1);
+            JSONArray assets = release.getJSONArray("assets");
+            PackageInfo installed = activity.getPackageManager().getPackageInfo(
+                    activity.getPackageName(), PackageManager.GET_SIGNATURES);
+            for (int i = 0; i < assets.length(); i++) {
+                JSONObject asset = assets.getJSONObject(i);
+                String name = asset.optString("name");
+                String digest = asset.optString("digest");
+                long bytes = asset.optLong("size");
+                String url = asset.optString("browser_download_url");
+                if (!"uploaded".equals(asset.optString("state")) ||
+                        !name.matches("hcf-[1-9]\\d{0,9}\\.apk") ||
+                        !digest.matches("sha256:[0-9a-f]{64}") ||
+                        bytes <= 0 || bytes > MAX_SIZE ||
+                        !url.matches("https://github\\.com/344146150/-/releases/download/v"
+                                + Pattern.quote(version) + "/" + name)) continue;
+                int code = Integer.parseInt(name.substring(4, name.length() - 4));
+                if (code <= installed.versionCode) return true;
+                String hash = digest.substring(7);
+                show(() -> {
+                    String size = String.format(Locale.CHINA, "%.1f MB", bytes / 1048576.0);
+                    AlertDialog prompt = new AlertDialog.Builder(activity)
+                            .setTitle("发现新版本  " + version)
+                            .setMessage("当前版本 " + installed.versionName + "   ·   安装包 " + size
+                                    + "\n下载完成后，由你确认覆盖安装。")
+                            .setNegativeButton("本次跳过", null)
+                            .setPositiveButton("下载更新", (d, i2) -> download(url, hash, bytes, code, version, installed))
+                            .create();
+                    display(prompt);
+                });
+                return true;
+            }
+        } catch (Exception ignored) {
+            // A failed check must not block startup.
+        }
+        return false;
     }
 
     private void show(Runnable action) {
@@ -112,14 +119,15 @@ final class AppUpdate {
 
     private boolean fetch(String address, OutputStream target, long limit) throws IOException {
         URL url = new URL(address);
-        boolean feed = address.equals(FEED);
+        boolean feed = address.equals(FEED) || address.equals(GITHUB);
         for (int redirects = 0; redirects <= 3; redirects++) {
             HttpsURLConnection connection = (HttpsURLConnection) url.openConnection();
             connection.setConnectTimeout(7000);
             connection.setReadTimeout(feed ? 8000 : 20000);
             connection.setInstanceFollowRedirects(false);
             connection.setRequestProperty("User-Agent", "HCF-Updates");
-            if (feed) connection.setRequestProperty("Accept", "application/vnd.github+json");
+            if (address.equals(FEED)) connection.setRequestProperty("x-hcf-key", "hcf-release-android-v1");
+            if (address.equals(GITHUB)) connection.setRequestProperty("Accept", "application/vnd.github+json");
             try {
                 int status = connection.getResponseCode();
                 if (!feed && (status == 301 || status == 302 || status == 307 || status == 308)) {

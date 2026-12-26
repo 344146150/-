@@ -44,7 +44,7 @@
     const label = item.staple ? (item.amount ? '常备 · ' + amount : '常备') : amount;
     const card = `<button class="stock-card ${item.staple ? 'is-staple' : item.amount ? '' : 'depleted'}"
       data-stock-id="${esc(item.id)}" aria-label="编辑 ${name}，${esc(label)}">
-      <img src="assets/pantry/${icon}.svg" alt=""><span class="stock-name">${name}</span>
+      <img src="assets/pantry/${icon}.png" alt=""><span class="stock-name">${name}</span>
       <b class="stock-amount">${esc(label)}</b></button>`;
     if (!sorting || group.length < 2) return card;
     return `<div class="stock-sort">${card}<div>

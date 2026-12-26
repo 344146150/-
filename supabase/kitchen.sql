@@ -40,6 +40,14 @@ alter table hcf_private.list_entries add constraint list_entries_kind_check chec
 alter table hcf_private.list_entries enable row level security;
 revoke all on hcf_private.list_entries from public,anon,authenticated;
 
+-- Image bytes are fetched separately, only when the corresponding revision changes.
+create table if not exists hcf_private.thumbnails (
+  name text primary key, jpeg bytea, revision bigint not null,
+  check (octet_length(jpeg) <= 131072)
+);
+alter table hcf_private.thumbnails enable row level security;
+revoke all on hcf_private.thumbnails from public,anon,authenticated;
+
 -- Realtime publishes a change number only, never an invitation or dish data.
 create table if not exists public.hcf_signal (
   id boolean primary key default true check (id),
@@ -80,6 +88,8 @@ declare
   is_staple boolean;
   next_invite uuid;
   touched boolean := false;
+  picture hcf_private.thumbnails%rowtype;
+  content bytea;
 begin
   if who is null then raise exception 'not_member'; end if;
   select * into sig from public.hcf_signal where id for update;
@@ -98,6 +108,34 @@ begin
   end if;
   if who is distinct from sig.owner_id and who is distinct from sig.guest_id then
     raise exception 'not_member';
+  end if;
+  if action = 'thumb' then
+    if not exists (select from hcf_private.list_entries where kind='recipes' and id=ticket and body is not null)
+      then raise exception 'missing_recipe'; end if;
+    select * into picture from hcf_private.thumbnails where name=ticket;
+    if jsonb_typeof(changes) is distinct from 'array' or jsonb_array_length(changes)>1
+      then raise exception 'invalid_thumb'; end if;
+    if jsonb_array_length(changes)=1 then
+      item := changes->0;
+      if jsonb_typeof(item->'base') is distinct from 'number' or not (item ? 'jpeg')
+        then raise exception 'invalid_thumb'; end if;
+      base := (item->>'base')::bigint;
+      if item->>'jpeg' is not null then
+        if length(item->>'jpeg')>174764 or left(item->>'jpeg',4)<>'/9j/'
+          then raise exception 'invalid_thumb'; end if;
+        content := decode(item->>'jpeg','base64');
+        if octet_length(content)>131072 or right(encode(content,'hex'),4)<>'ffd9'
+          then raise exception 'invalid_thumb'; end if;
+      end if;
+      if base=coalesce(picture.revision,0) and content is distinct from picture.jpeg then
+        update public.hcf_signal set revision=revision+1 where id returning revision into sig.revision;
+        insert into hcf_private.thumbnails(name,jpeg,revision) values(ticket,content,sig.revision)
+          on conflict(name) do update set jpeg=excluded.jpeg,revision=excluded.revision
+          returning * into picture;
+      end if;
+    end if;
+    return jsonb_build_object('version',coalesce(picture.revision,0),
+      'jpeg',replace(encode(picture.jpeg,'base64'),chr(10),''));
   end if;
   if action = 'invite' then
     if who <> sig.owner_id then raise exception 'owner_only'; end if;
@@ -212,6 +250,7 @@ begin
             and e.body is distinct from excluded.body;
         if found and item->>'kind'='recipes' and not wanted then
           touched := true;
+          delete from hcf_private.thumbnails where name=dish;
           update hcf_private.dishes set active=false,actor=who,revision=sig.revision+1 where name=dish and active;
         end if;
         if found then touched := true; end if;
@@ -237,6 +276,7 @@ begin
   if action='unbind' and who <> sig.owner_id then return jsonb_build_object('left',true); end if;
   return jsonb_build_object('revision',sig.revision,'seat',case when who=sig.owner_id then 1 else 2 end,
     'paired',sig.guest_id is not null,'invite',next_invite,
+    'thumbs',coalesce((select jsonb_object_agg(name,revision) from hcf_private.thumbnails),'{}'::jsonb),
     'recipes',coalesce((select jsonb_agg(body order by position) from hcf_private.list_entries
       where kind='recipes' and body is not null),'[]'::jsonb),
     'plans',coalesce((select jsonb_agg(body order by

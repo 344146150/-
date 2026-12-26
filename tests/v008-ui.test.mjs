@@ -746,10 +746,14 @@ test('shared kitchen opt-in, realtime changes in open cart, offline queue and sh
         }}
         close(){}
       };
-      window.remote={seat:1, paired:true, revision:3,plans:[],shopping:[],meals:[],recipes:[],stock:[],items:[{name:'番茄炒蛋',seat:2}]};
+      window.remote={seat:1, paired:true, revision:3,thumbs:{},plans:[],shopping:[],meals:[],recipes:[],stock:[],items:[{name:'番茄炒蛋',seat:2}]};
       window.fetch=async (url,options)=>{
         const body=JSON.parse(options.body); calls.push({url,body});
         if(fail) throw new TypeError('Offline');
+        if(body.action==='thumb') {
+          const version=remote.thumbs[body.ticket];
+          return Response.json({version,jpeg:window.remoteJpeg});
+        }
         if (url.includes('/auth/v1/')) return Response.json({access_token:'temporary',refresh_token:'refresh',expires_in:3600});
         for(const op of body.changes||[]) {
           if(['shopping','plans','recipes'].includes(op.kind)){
@@ -796,6 +800,16 @@ test('shared kitchen opt-in, realtime changes in open cart, offline queue and sh
     assert.deepEqual(await ev("HCF.store.get().pantry"),[]);
     await ev(`remote.recipes.push({...remote.recipes[0],id:'蒸蛋',name:'蒸蛋',category:'mixed',steps:['隔水蒸'],energy:92000});remote.revision++;signal()`);
     await page.waitFor("document.querySelector('#sec-mixed')?.textContent.includes('蒸蛋')");
+    await ev(`const canvas=document.createElement('canvas');
+      window.remoteJpeg=canvas.toDataURL('image/jpeg').split(',')[1];
+      remote.thumbs['蒸蛋']=++remote.revision;signal()`);
+    await page.waitFor("document.querySelector('#sec-mixed dish-thumb img')?.naturalWidth>0");
+    await ev("signal()");
+    await sleep(180);
+    assert.equal(await ev("calls.filter(c=>c.body.action==='thumb').length"),1);
+    assert.ok(await ev("!localStorage.getItem('hcf.shared.v1').includes('/9j/')"));
+    await ev("window.remoteJpeg=null;remote.thumbs['蒸蛋']=++remote.revision;signal()");
+    await page.waitFor("!document.querySelector('#sec-mixed dish-thumb')");
     await ev(`document.querySelector('#sec-mixed [data-dish-toggle]').click();remote.recipes.at(-1).steps=['小火蒸'];remote.revision++;signal()`);
     await page.waitFor("document.querySelector('#dishPage [data-step-input]')?.value==='小火蒸'");
     await ev("remote.recipes.pop();remote.revision++;signal()");
@@ -1020,6 +1034,7 @@ test('inventory uses distinct local illustrations, keeps reorder across reload a
     assert.deepEqual(await names(),['牛排','荷兰豆','内酯豆腐','莴苣','姜','口蘑']);
     await page.waitFor("document.querySelectorAll('#gardenGrid img').length===6 && [...document.querySelectorAll('#gardenGrid img')].every(i=>i.naturalWidth>0)");
     assert.equal(await ev("new Set([...document.querySelectorAll('#gardenGrid img')].map(i=>i.src)).size"),6);
+    assert.ok(await ev("[...document.querySelectorAll('#gardenGrid img')].every(i=>i.src.endsWith('.png'))"));
     assert.equal(await ev("document.querySelector('.stock-card.is-staple .stock-amount').textContent"),'常备');
     await click('#sortStock');
     await click('#gardenGrid [data-move=down]:not(:disabled)');

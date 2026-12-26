@@ -18,13 +18,17 @@ val syncWebAssets = tasks.register<Sync>("syncWebAssets") {
 android {
     namespace = "com.hunaochufang.app"
     compileSdk = 37
+    buildFeatures { buildConfig = true }
 
     defaultConfig {
         applicationId = "com.hunaochufang.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 15
-        versionName = "1.0.0"
+        versionCode = 16
+        versionName = "1.0.1"
+        val project = providers.environmentVariable("HCF_UPDATE_PROJECT").orNull.orEmpty()
+        require(project.isEmpty() || project.matches(Regex("[a-z0-9]{20}")))
+        buildConfigField("String", "UPDATE_PROJECT", "\"$project\"")
     }
 
     compileOptions {

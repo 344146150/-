@@ -178,6 +178,71 @@
   const indexStock = rows => new Map(rows.map(row => [row.name,stockFields(row)]));
   const sameStock = (a,b) => a && b && a.unit===b.unit && a.amount===b.amount && a.staple===b.staple && categoryFor(a)===categoryFor(b);
 
+  function covers() {
+    return new Map(store.get().recipes.map(r => [r.name,r.coverPhotoId || null]));
+  }
+
+  async function encodeThumb(id) {
+    if (!id) return null;
+    const record = await HCF.files.getPhoto(id);
+    if (!record) throw Error('本机缩略图缺失');
+    const {blob} = await HCF.files.compressImage(record.blob,{maxEdge:320,quality:0.84});
+    return new Promise((resolve,reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = () => reject(Error('无法读取缩略图'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function syncCovers(result) {
+    if (!result.thumbs) return;
+    const known = new Map(state.thumbs || []);
+    const current = covers();
+    for (const name of known.keys()) if (!current.has(name)) known.delete(name);
+    if (known.size !== (state.thumbs?.length || 0)) {
+      state.thumbs = [...known];
+      persist();
+    }
+    for (const {name} of result.recipes) {
+      if (!current.has(name)) continue;
+      const id = current.get(name);
+      const old = known.get(name);
+      const version = Object.hasOwn(result.thumbs,name) ? result.thumbs[name] : 0;
+      const upload = old ? old.id !== id : !!id && !version;
+      if (!upload && (old?.version || 0) === version) continue;
+      const changes = upload ? [{base:old?.version || 0,jpeg:await encodeThumb(id)}] : [];
+      const reply = await post(state,'/rest/v1/rpc/hcf_sync',{action:'thumb',ticket:name,changes},state.access);
+      if (!Number.isSafeInteger(reply.version) || reply.version < 0 ||
+          (reply.jpeg !== null && (typeof reply.jpeg !== 'string' || reply.jpeg.length > 174764 ||
+            !reply.jpeg.startsWith('/9j/')))) throw Error('缩略图格式错误');
+      let saved = id;
+      if (!upload || changes[0].jpeg !== reply.jpeg) {
+        saved = reply.jpeg === null ? null : await HCF.files.savePhoto(
+          new Blob([Uint8Array.from(atob(reply.jpeg),c => c.charCodeAt(0))],{type:'image/jpeg'}),
+          {maxEdge:320,quality:0.82});
+        const next = store.util.clone(store.get());
+        const recipe = next.recipes.find(r => r.name === name);
+        if (!recipe || (recipe.coverPhotoId || null) !== id) {
+          HCF.views.thumbnail.discard(saved);
+          again = true;
+          continue;
+        }
+        recipe.coverPhotoId = saved;
+        if (!store.commitMeal(next)) {
+          HCF.views.thumbnail.discard(saved);
+          throw Error('保存缩略图失败');
+        }
+        HCF.views.thumbnail.discard(id);
+        if (document.querySelector('#dishPage [data-detail-form]')?.dataset.detailForm === recipe.id)
+          HCF.views.home.refreshOpenDish(recipe);
+      }
+      known.set(name,{id:saved,version:reply.version});
+      state.thumbs = [...known];
+      persist();
+    }
+  }
+
   function capture() {
     if (!state) return;
     const names = cartNames();
@@ -200,7 +265,14 @@
       }
       state[kind] = rows;
     }
-    if (!changed.length && !edits.length && !listChanged) return;
+    if (!changed.length && !edits.length && !listChanged) {
+      const known = new Map(state.thumbs || []);
+      for (const [name,id] of covers()) if ((known.get(name)?.id || null) !== id) {
+        schedule();
+        break;
+      }
+      return;
+    }
     for (const name of edits) {
       state.pending = state.pending.filter(op => op.kind !== 'stock' || op.name !== name);
       // The first merge fills gaps without overwriting existing stock on the other device.
@@ -364,7 +436,10 @@
       const sent = action === 'sync' ? state.pending.slice(0,500) : [];
       const result = await call(state,action,sent);
       if (result.left) return forget('已退出 · 仅本机');
-      if (apply(result,sent) && state.pending.length > 0 && sent.length === 500) again = true;
+      if (apply(result,sent)) {
+        if (state.pending.length > 0 && sent.length === 500) again = true;
+        else if (action === 'sync') await syncCovers(result);
+      }
       listen();
       delay = joined ? 30000 : 5000;
       status(state.pending.length ? '待同步' : !state.paired ? '已连接 · 等待另一人加入' :
@@ -384,7 +459,7 @@
 
   function connect() {
     const dialog = HCF.app.sheet('两个人的厨房', `<form id="connectKitchen" class="pair-form">
-      <p>双方共享首页菜谱、点菜单、小菜园库存、今日计划、购物清单和每日饮食记录（含历史菜名、时间、热量与用量）。首次合并时同名食材沿用云端数量。照片和评分留在本机。</p>
+      <p>双方共享首页菜谱和缩略图、点菜单、小菜园库存、今日计划、购物清单和每日饮食记录。首次合并时同名食材和已有缩略图沿用云端内容。原图和评分留在本机。</p>
       <label>连接码或初始化码<input name="ticket" required autocomplete="off" placeholder="粘贴对方发来的完整连接码"></label>
       <details><summary>第一部手机 · 设置 Supabase</summary>
         <label>项目地址<input name="url" autocomplete="off" placeholder="https://项目编号.supabase.co"></label>
@@ -458,7 +533,7 @@
 
   function account() {
     const dialog = HCF.app.sheet('两个人的厨房', '<div class="pair-form"><b id="syncStatus" role="status"></b>' +
-      '<p>共享首页菜谱、点菜单、小菜园库存与分类、今日计划、购物清单和饮食历史。吃完后只需一人确认，双方库存和记录一起更新。断网时保留操作，回到前台后补齐。</p><div id="syncActions"></div></div>');
+      '<p>共享首页菜谱和缩略图、点菜单、小菜园库存与分类、今日计划、购物清单和饮食历史。吃完后只需一人确认，双方库存和记录一起更新。断网时保留操作，回到前台后补齐。</p><div id="syncActions"></div></div>');
     dialog.querySelector('#syncStatus').textContent = lastStatus;
     showAccount();
   }

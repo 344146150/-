@@ -301,6 +301,7 @@
     DB_NAME: DB_NAME,
     MAX_EDGE: MAX_EDGE,
     savePhoto: savePhoto,
+    compressImage: compressImage,
     getPhoto: getPhoto,
     getPhotoUrl: getPhotoUrl,
     revokePhotoUrl: revokePhotoUrl,

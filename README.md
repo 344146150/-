@@ -10,9 +10,9 @@
 - 按库存缺口生成购物清单
 - 本地 ZIP 备份与恢复
 - 可选的两人实时同步（自建 Supabase）
-- 启动时检查 GitHub Release 更新
+- 启动时通过 Supabase 检查更新，GitHub Release 备用
 
-当前版本为 `1.0.0`（versionCode `15`），安装包见 [Releases](https://github.com/344146150/-/releases/latest)。
+当前版本为 `1.0.1`（versionCode `16`），安装包见 [Releases](https://github.com/344146150/-/releases/latest)。
 
 ## 目录
 
@@ -52,11 +52,11 @@ node --test test/*.test.js tests/*-domain.test.mjs tests/w5-backup.test.mjs test
 
 ## 更新机制
 
-0.0.13 起，应用冷启动时直接查询 GitHub 仓库 `344146150/-` 的最新正式 Release，校验版本、大小、SHA-256 与签名后再交由用户确认安装。0.0.11/0.0.12 的旧更新接口已移除，请手动覆盖安装最新版。
+1.0.1 起从 Supabase 查询版本清单，失败时使用 GitHub API。安装包仍由 GitHub Releases 提供，覆盖前检查大小、摘要、包名、版本和签名。旧版没有收到提示时，可手动下载 APK 覆盖安装。
 
 ## 两人同步
 
-不绑定也可以单机使用。已绑定的两台设备会同步首页菜谱、点菜单、库存、计划、购物清单和饮食记录，包括已有历史。照片、评分和库存显示顺序留在本机。需要两人同步时，按 [docs/dev/双人厨房使用与部署.md](docs/dev/双人厨房使用与部署.md) 自建 Supabase 项目并在应用内配置。
+不绑定也可以单机使用。已绑定的两台设备会同步首页菜谱和缩略图、点菜单、库存、计划、购物清单和饮食记录，包括已有历史。原图、评分和库存显示顺序留在本机。需要两人同步时，按 [docs/dev/双人厨房使用与部署.md](docs/dev/双人厨房使用与部署.md) 自建 Supabase 项目并在应用内配置。
 
 ## 文档
 
