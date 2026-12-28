@@ -163,6 +163,10 @@
       id: toText(source.id).slice(0, MAX_ID_CHARS) || newId('r'),
       name: toText(source.name),
       ingredients: ingredients,
+      ...(Array.isArray(source.prepaid) ? {prepaid:source.prepaid.filter(row =>
+        row && typeof row.name === 'string' && typeof row.unit === 'string' &&
+        Number.isSafeInteger(row.amount) && row.amount > 0 && row.amount <= 999999000
+      ).map(normalizeSnapshotItem)} : {}),
       steps: steps,
       summary: toText(source.summary),
       kcalPer100g: safeIntegerOrNull(source.kcalPer100g),

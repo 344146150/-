@@ -139,10 +139,40 @@
     };
   }
 
+  function saveFromGarden(model, input, editingId) {
+    const unselected = input.ingredients.findIndex(row => !row.stockId);
+    if (unselected >= 0) return {ok:false,error:'第 ' + (unselected + 1) + ' 行请从小菜园点选食材'};
+    const result = validateInput(input);
+    if (!result.ok) return result;
+    const deductions = [];
+    for (const [index, item] of result.value.ingredients.entries()) {
+      const stock = model.pantry.find(p => p.id === input.ingredients[index].stockId);
+      if (!stock || stock.name !== item.name || stock.unit !== item.unit || !item.amount) {
+        return {ok:false, error:'第 ' + (index + 1) + ' 行请从小菜园点选食材并填写用量'};
+      }
+      if (stock.staple || editingId) continue;
+      if (!Number.isSafeInteger(stock.amount) || stock.amount < item.amount) {
+        return {ok:false, error:item.name + '库存不足，请减少用量'};
+      }
+      deductions.push({stock,item});
+    }
+    const saved = applyRecipe(model,input,editingId,result.value);
+    if (saved.created && deductions.length) {
+      saved.item.prepaid = deductions.map(({stock,item}) => {
+        stock.amount -= item.amount;
+        return {...item};
+      });
+    }
+    return saved;
+  }
+
   function upsert(model, input, editingId) {
     const result = validateInput(input);
     if (!result.ok) return result;
-    const value = result.value;
+    return applyRecipe(model,input,editingId,result.value);
+  }
+
+  function applyRecipe(model,input,editingId,value) {
     if (editingId) {
       const existing = (model.recipes || []).find(function (recipe) { return recipe.id === editingId; });
       if (!existing) return { ok: false, code: 'NOT_FOUND', error: '菜谱不存在' };
@@ -201,7 +231,9 @@
     if (Object.prototype.hasOwnProperty.call(source, 'ingredients')) {
       const parsed = parseIngredientRows(source.ingredients, { allowEmpty: true, allowEmptyRows: true });
       if (!parsed.ok) return parsed;
-      ingredients = parsed.value;
+      // The details form only submits names. Keep quantities from the garden picker.
+      ingredients = parsed.value.map(item => item.amount ? item :
+        recipe.ingredients.find(old => old.name === item.name) || item);
     }
     let steps = recipe.steps || [];
     if (Object.prototype.hasOwnProperty.call(source, 'steps')) {
@@ -303,6 +335,7 @@
     COMMON_UNITS: COMMON_UNITS,
     validateInput: validateInput,
     upsert: upsert,
+    saveFromGarden,
     updateMeta: updateMeta,
     updateDetails: updateDetails,
     remove: remove,

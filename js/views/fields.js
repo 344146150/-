@@ -41,9 +41,10 @@
       field = input;
       const model = HCF.store.get();
       const names = new Set(HCF.domain.pantry.listNames(model));
-      for (const recipe of model.recipes) for (const item of recipe.ingredients) names.add(item.name);
+      const garden = field.hasAttribute('data-garden');
+      if (!garden) for (const recipe of model.recipes) for (const item of recipe.ingredients) names.add(item.name);
       const q = field.value.trim().toLowerCase();
-      const used = new Set([...field.closest('form').querySelectorAll('[data-food]')].map(el => el.value.trim()));
+      const used = new Set([...field.closest('form').querySelectorAll('[data-food]')].filter(el => !garden || el !== field && el.dataset.stockId).map(el => el.value.trim()));
       for (const name of field.excludedFoods || []) used.add(name);
       strip.replaceChildren();
       for (const name of names) {
@@ -53,7 +54,10 @@
         button.textContent = name;
         strip.append(button);
       }
-      if (!strip.childElementCount) return strip.remove();
+      if (!strip.childElementCount) {
+        if (!garden) return strip.remove();
+        strip.textContent = q ? '没有可选的匹配食材，请先去小菜园添加' : '暂无可选食材，请先去小菜园添加';
+      }
       const row = field.closest('.recipe-row,.prep-row');
       if (row) row.append(strip);
       else field.after(strip);
@@ -65,6 +69,11 @@
       const choice = e.target.closest('button');
       if (!choice) return;
       field.value = choice.textContent;
+      if (field.hasAttribute('data-garden')) {
+        strip.remove();
+        field.dispatchEvent(new Event('gardenpick'));
+        return;
+      }
       field.dispatchEvent(new Event('input', {bubbles:true}));
       field.dispatchEvent(new Event('change', {bubbles:true}));
       field.focus();

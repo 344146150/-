@@ -37,3 +37,9 @@
 .w1-detail-secondary .ghost-btn{margin:0}
 .w1-danger-btn{color:#9A473A;background:#FBEAE6;border-color:#EDC4BD}
 .w1-detail-sheet .w1-warning{margin-top:11px}
+
+.garden-amount:not([hidden]){grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:13px;padding:0 0 6px}
+.garden-amount input{width:84px;text-align:center}
+.garden-amount small,#recipeRows .food-hints{color:#456947;font-size:12px}
+.garden-amount small.is-error{color:#a23824}
+#recipeRows .food-hints{flex-wrap:wrap;max-height:132px;overflow:auto}

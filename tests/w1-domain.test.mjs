@@ -236,3 +236,30 @@ test('assets remain byte-identical to source-review baseline', () => {
     assert.equal(hash(join(appDir, name)), hash(join(baselineDir, name)), name);
   }
 });
+
+test('新菜必须点选库存，整单校验，首次做饭只扣超出预扣的量', () => {
+  const model = emptyModel();
+  const egg = pantry.upsert(model,{name:'鸡蛋',unit:'个',amountText:'8'}).item;
+  const row = {stockId:egg.id,name:'鸡蛋',unit:'个',amountText:'2'};
+  const create = (...ingredients) => recipes.saveFromGarden(model,{name:'煎蛋',ingredients});
+  for (const change of [{stockId:''},{name:'鸡'},{name:'龙蛋'},{unit:'克'},{amountText:'0'},{amountText:'9'}]) {
+    assert.equal(create({...row,...change}).ok,false);
+  }
+  assert.equal(create(row,row).ok,false);
+  assert.equal(create(row,{...row,name:'不存在'}).ok,false);
+  assert.equal(egg.amount,8000);
+  assert.equal(model.recipes.length,0);
+  const {item} = create(row);
+  assert.equal(egg.amount,6000);
+  const next = store.normalize(model);
+  recipes.updateDetails(next,item.id,{ingredients:[{name:'鸡蛋'}]});
+  const cook = () => {
+    next.prefs.cart = {[item.id]:1};
+    const dishes = [{recipeId:item.id,ingredients:[{name:'鸡蛋',unit:'个',amount:3000}]}];
+    assert.ok(require('../js/domain/intake.js').confirmDishes(next,{fromCart:true,dishes}).ok);
+  };
+  cook();
+  assert.equal(next.pantry[0].amount,5000);
+  cook();
+  assert.equal(next.pantry[0].amount,2000);
+});

@@ -208,7 +208,10 @@
   function deduct(model, logs) {
     const amounts = new Map();
     const warnings = new Set();
-    for (const { ingredients } of logs) {
+    for (const { recipeId, ingredients } of logs) {
+      const recipe = model.recipes.find(item => item.id === recipeId);
+      const credit = new Map((recipe.prepaid || []).map(row => [row.name,row]));
+      delete recipe.prepaid;
       for (const { name, unit, amount } of ingredients) {
         if (!amount) continue;
         const stock = model.pantry.find(item => item.name === name);
@@ -219,6 +222,12 @@
           const to = gramsPerUnit(model, name, stock.unit);
           if (!from || !to) { warnings.add(name + '单位无法换算，未扣减'); continue; }
           quantity = amount * from / to;
+        }
+        const paid = credit.get(name);
+        if (paid && paid.unit === stock.unit) {
+          const covered = Math.min(paid.amount,quantity);
+          quantity -= covered;
+          paid.amount -= covered;
         }
         amounts.set(stock, (amounts.get(stock) || 0) + quantity);
       }

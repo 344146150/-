@@ -463,12 +463,19 @@ test('v0.0.8 name search, cooking checklist, daily intake history, backup and ne
       form.elements.cat.value = 'light';
       form.elements.kcalPer100g.value = '88.5';
       const row = document.querySelector('#recipeRows .recipe-row');
-      row.querySelector('.recipe-name').value = '黄瓜';
+      HCF.store.get().pantry.push({id:'cucumber',name:'黄瓜',unit:'根',amount:2500});
+      const field = row.querySelector('.recipe-name');
+      field.value = '黄瓜';
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+      row.querySelector('.food-hints button').click();
+      document.querySelector('[data-key="1"]').click();
+      document.querySelector('[data-key=done]').click();
       form.requestSubmit();
       return true;
     })()`);
     await page.waitFor("HCF.store.get().recipes.some((r) => r.name === '测试小菜')");
     await sleep(180);
+    assert.equal(await page.evaluate("HCF.store.get().pantry.find(p=>p.name==='黄瓜').amount"),1500);
     const created = await page.evaluate(`(() => {
       const recipe = HCF.store.get().recipes.find((r) => r.name === '测试小菜');
       const card = document.querySelector('#dishList .dish-card[data-id="' + recipe.id + '"]');
@@ -747,14 +754,26 @@ test('inline food suggestions and illustrated categories replace Android native 
     await click('[data-choice=fruit]');
     assert.equal(await ev("document.getElementById('writeForm').elements.cat.value"),'fruit');
     await page.send('Emulation.setFocusEmulationEnabled',{enabled:true});
-    await ev("const field=document.querySelector('.recipe-name');field.focus();field.value='鸡';field.dispatchEvent(new Event('input',{bubbles:true}))");
+    await ev("HCF.store.get().pantry.push({id:'a',name:'鸡蛋',amount:5000,unit:'个'},{id:'b',name:'鸡腿',amount:3000,unit:'只'});const field=document.querySelector('.recipe-name');field.focus();field.value='鸡';field.dispatchEvent(new Event('input',{bubbles:true}))");
     await page.send('Emulation.setDeviceMetricsOverride',{width:360,height:480,deviceScaleFactor:2,mobile:true});
     await sleep(220);
     assert.ok(await ev("document.querySelector('.food-hints').getBoundingClientRect().bottom <= innerHeight"));
     await page.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:2,mobile:true});
-    assert.ok(await ev("[...document.querySelectorAll('.food-hints button')].some(el=>el.textContent==='鸡蛋')"));
+    assert.deepEqual(await ev("[...document.querySelectorAll('.food-hints button')].map(el=>el.textContent)"),['鸡蛋','鸡腿']);
+    await ev("field.value='鸡胸肉';field.dispatchEvent(new Event('input',{bubbles:true}));field.form.elements.name.value='试菜';field.form.requestSubmit()");
+    assert.equal(await ev("document.querySelectorAll('#recipeRows .food-hints button').length"),0);
+    assert.match(await ev("document.querySelector('#recipeHint').textContent"),/小菜园/);
+    await click('#addRecipeRow');
+    assert.equal(await ev("document.querySelectorAll('#recipeRows .recipe-row').length"),1);
+    await ev("field.value='鸡蛋';field.dispatchEvent(new Event('input',{bubbles:true}))");
     await click('.food-hints button');
-    assert.match(await ev('field.value'),/鸡/);
+    assert.equal(await ev('field.value'),'鸡蛋');
+    await click('[data-key="2"]');
+    await click('[data-key=done]');
+    assert.match(await ev("document.querySelector('.garden-amount small').textContent"),/余 3个/);
+    assert.equal(await ev("HCF.store.get().pantry[0].amount"),5000);
+    assert.equal(await ev("HCF.views.pantry.iconFor({name:'车厘子'})"),'cherry');
+    assert.equal(await ev("HCF.domain.pantry.categoryFor({name:'车厘子'})"),'水果');
     await click('#closeSheetBtn');
     await click('.bottom-nav [data-route=pantry]');
     await click('#addStock');
@@ -1027,7 +1046,10 @@ test('new dish thumbnail survives reload and ZIP roundtrip, can be replaced and 
       await page.waitFor("document.querySelector('"+form+" .thumb-picker img')?.src.startsWith('blob:')");
     }
     await click('#writeFab');
-    await ev("const f=document.querySelector('#writeForm');f.elements.name.value='香菇饭';f.querySelector('.recipe-name').value='香菇'");
+    await ev("const f=document.querySelector('#writeForm');f.elements.name.value='香菇饭';HCF.store.get().pantry.push({id:'m',name:'香菇',unit:'克',amount:80000});f.querySelector('.recipe-name').dispatchEvent(new Event('input',{bubbles:true}))")
+    await click('#recipeRows .food-hints button');
+    await click('[data-key="5"]');
+    await click('[data-key=done]');
     await choose('#writeForm','dish-rice.png');
     await shot(page,'write-thumb');
     await ev("f.requestSubmit()");
@@ -1043,8 +1065,10 @@ test('new dish thumbnail survives reload and ZIP roundtrip, can be replaced and 
       if(!zip.ok) return zip;
       const read=api.parseBackup(zip.bytes);
       const photo=(await HCF.files.getAllPhotos())[0];
-      return [read.ok,read.stats.photos,read.model.recipes.find(r=>r.name==='香菇饭').coverPhotoId===photo.id,photo.width<=320,photo.height<=320];
-    })()`),[true,1,true,true,true]);
+      const dish=read.model.recipes.find(r=>r.name==='香菇饭');
+      return [read.ok,read.stats.photos,dish.coverPhotoId===photo.id,photo.width<=320,photo.height<=320,
+        dish.prepaid[0].amount,read.model.pantry.find(p=>p.name==='香菇').amount];
+    })()`),[true,1,true,true,true,5000,75000]);
     const id=await ev("HCF.store.get().recipes.find(r=>r.name==='香菇饭').id");
     const card='.dish-card[data-id="'+id+'"]';
     await click(card+' .dish-photo');
@@ -1055,6 +1079,7 @@ test('new dish thumbnail survives reload and ZIP roundtrip, can be replaced and 
     await click('.detail-save-btn');
     await page.waitFor("!document.querySelector('#dishPage')");
     assert.equal(await ev("HCF.files.getAllPhotos().then(p=>p.length)"),1);
+    assert.equal(await ev("HCF.views.kitchen.ingredientRows(HCF.store.get(),HCF.store.get().recipes.find(r=>r.name==='香菇饭'))[0].amount"),5000);
     await click(card+' [data-add]');
     await click('.checkout-cart');
     await page.waitFor("document.querySelector('.cart-pill dish-thumb img')?.src.startsWith('blob:')");

@@ -32,7 +32,7 @@
     [/韭菜/,'chives'], [/香菜/,'cilantro'], [/黄瓜/,'cucumber'], [/米饭|大米/,'rice'],
     [/鸡蛋|鸭蛋/,'egg'], [/盐水鸭/,'duck-salt'], [/烧鸭|烤鸭|鸭腿/,'duck-roast'],
     [/琵琶腿|鸡腿/,'drumstick'], [/鱼/,'fish'], [/肉片|肉卷/,'slices'],
-    [/西红柿|番茄/,'tomato'], [/面条|挂面/,'noodles']
+    [/西红柿|番茄/,'tomato'], [/车厘子|樱桃/,'cherry'], [/面条|挂面/,'noodles']
   ];
   const fallback = {肉:'pork',菜:'bokchoy',调料:'seasoning',水果:'fruit',零食:'snack'};
 

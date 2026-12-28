@@ -43,15 +43,16 @@
   const expanded = new Set();
   const gramSteps = new Map([['猪里脊',50],['面条',50],['香菇',20]]);
 
-  function freshRow(model, item) {
+  function freshRow(model, item, recipeDefault) {
     const stock = model.pantry.find(p => p.name === item.name);
+    if (recipeDefault) return {name:item.name,unit:item.unit,amount:item.amount};
     return { name:item.name, unit:stock?.unit || item.unit || (item.name === '鸡蛋' ? '个' : '克'), amount:null };
   }
 
   function ingredientRows(model, recipe, draft) {
     if (draft?.customRows) return draft.ingredients;
     return recipe.ingredients.map(item =>
-      draft?.ingredients.find(row => row.name === item.name) || freshRow(model, item)
+      draft?.ingredients.find(row => row.name === item.name) || freshRow(model, item, recipe.prepaid && item.amount)
     );
   }
 
