@@ -13,7 +13,12 @@
 - 可选的两人实时同步（自建 Supabase）
 - 启动时通过 Supabase 检查更新，GitHub Release 备用
 
-当前本地版本为 `1.1.3`（versionCode `20`），安装包在 `dist/`。已发布版本见 [Releases](https://github.com/344146150/-/releases/latest)。
+当前本地版本为 `1.1.4`（versionCode `21`），安装包在 `dist/`。已发布版本见 [Releases](https://github.com/344146150/-/releases/latest)。
+
+## 1.1.4 小菜园
+
+- 更新西兰花、玉米馒头、水面筋、包菜、甜玉米、秋葵、紫菜的插画。
+- 添加已有食材时，输入完整名称或点选建议即可带出当前数量、单位、分类和常备状态。可直接修改总量或移除食材。
 
 ## 1.1.3 小菜园与写新菜
 

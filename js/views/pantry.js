@@ -16,11 +16,15 @@
   }
 
   let editingStockId = null;
+  let addingStock = false;
+  let newStockDraft = null;
   let formReady = false;
   let pendingConfirm = null;
 
   let sorting = false;
   const pictures = [
+    [/西兰花/,'broccoli'], [/玉米馒头/,'corn-bun'], [/水面筋/,'wheat-gluten'],
+    [/包菜/,'round-cabbage'], [/甜玉米/,'sweet-corn'], [/秋葵/,'okra'], [/紫菜/,'laver'],
     [/螺丝椒|辣椒|线椒|尖椒/,'chilli'], [/青椒|彩椒|甜椒/,'pepper'],
     [/莴苣|莴笋/,'celtuce'], [/西葫芦/,'zucchini'], [/豆腐/,'tofu'],
     [/杏鲍菇/,'king'], [/鹿茸菇|蟹味菇/,'antler'], [/蘑|菇|菌/,'mushroom'],
@@ -103,6 +107,7 @@
     amountInput.required = false;
 
     nameInput.addEventListener('input', syncAutocomplete);
+    nameInput.addEventListener('compositionend', syncAutocomplete);
     nameInput.addEventListener('change', syncAutocomplete);
     form.addEventListener('submit', saveStock);
     if (removeButton) removeButton.addEventListener('click', removeStock);
@@ -143,22 +148,40 @@
     pendingConfirm = null;
   }
 
-  function syncAutocomplete() {
+  function fillStock(item) {
     const form = $('stockForm');
-    if (!form) return;
+    editingStockId = item.id || null;
+    pickedCategory = item.category;
+    form.elements.amount.value = item.amountText;
+    form.elements.unit.value = item.unit;
+    form.elements.staple.checked = item.staple;
+    $('stockTitle').textContent = editingStockId ? '修改食材库存' : '添加食材';
+    $('removeStock').hidden = !editingStockId;
+    $('stockCategories').innerHTML = categories(pickedCategory || categoryFor({name:form.elements.name.value}));
+  }
+
+  function editStock(item) {
+    fillStock({
+      id: item.id, category: categoryFor(item), unit: item.unit, staple: Boolean(item.staple),
+      amountText: item.amount == null ? '' : decimal.format(item.amount)
+    });
+  }
+
+  function syncAutocomplete(event) {
+    if (event.isComposing) return;
+    hideWarning();
+    if (!addingStock) return;
+    const form = $('stockForm');
     const name = HCF.domain.pantry.normalizeName(form.elements.name.value);
-    if (!pickedCategory) $('stockCategories').innerHTML = categories(categoryFor({name}));
-    if (!name) {
-      showHint('');
-      return;
-    }
-    const existing = store.get().pantry.find(function (item) {
-      return item.name === name && item.id !== editingStockId;
-    }) || store.get().pantry.find(function (item) { return item.name === name; });
+    const existing = store.get().pantry.find(item => item.name === name);
     if (existing) {
-      form.elements.unit.value = existing.unit;
-      showHint('已自动补全“' + name + '”，沿用单位“' + existing.unit + '”');
+      if (existing.id === editingStockId) return;
+      if (!editingStockId) newStockDraft = readForm();
+      editStock(existing);
+      showHint('已找到“' + name + '”，沿用单位“' + existing.unit + '”。请填写调整后的总量。');
     } else {
+      if (editingStockId) fillStock(newStockDraft);
+      if (!pickedCategory) $('stockCategories').innerHTML = categories(categoryFor({name}));
       showHint('');
     }
   }
@@ -200,25 +223,19 @@
     const model = store.get();
     const item = id ? model.pantry.find(function (entry) { return entry.id === id; }) : null;
     if (id && !item) return;
-    editingStockId = item ? item.id : null;
+    addingStock = !item;
+    newStockDraft = null;
     const form = $('stockForm');
     form.reset();
-    pickedCategory = item ? categoryFor(item) : filter === '全部' ? '' : filter;
-    $('stockCategories').innerHTML = categories(pickedCategory || '菜');
     form.elements.amount.required = false;
     if (item) {
       form.elements.name.value = item.name;
-      form.elements.amount.value = item.amount === null ? '' : decimal.format(item.amount);
-      form.elements.staple.checked = Boolean(item.staple);
-      form.elements.unit.value = item.unit;
+      editStock(item);
     } else {
-      form.elements.staple.checked = false;
-      form.elements.unit.value = HCF.domain.pantry.DEFAULT_UNIT;
+      fillStock({category: filter === '全部' ? '' : filter, amountText: '', staple: false, unit: HCF.domain.pantry.DEFAULT_UNIT});
     }
     hideWarning();
     showHint('');
-    $('stockTitle').textContent = item ? '修改食材库存' : '添加食材';
-    $('removeStock').hidden = !item;
     HCF.app.openSheet('stockSheet');
   }
 

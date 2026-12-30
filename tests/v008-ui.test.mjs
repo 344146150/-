@@ -643,6 +643,13 @@ test('stock entry and edit use the same unit wheel and retain the selected unit'
     await ev("const stock = document.getElementById('stockForm'); stock.elements.name.value='萝卜'; stock.elements.amount.value='1.5'; stock.requestSubmit()");
     await page.waitFor("document.querySelector('.stock-card[data-stock-id]')");
     assert.match(await ev("document.querySelector('.stock-card[data-stock-id]').textContent"),/1.5 千克/);
+    await ev("document.getElementById('addStock').click(); stock.elements.name.focus(); document.querySelector('#stockForm .food-hints button').click()");
+    const values = () => ev("[stock.elements.name.value,stock.elements.amount.value,stock.elements.unit.value,stock.elements.staple.checked,stock.elements.removeStock.hidden]");
+    assert.deepEqual(await values(),['萝卜','1.5','千克',false,false]);
+    await ev("stock.elements.name.value='萝卜干'; stock.elements.name.dispatchEvent(new Event('input'))");
+    assert.deepEqual(await values(),['萝卜干','','克',false,true]);
+    await ev("stock.elements.name.value=' 萝卜 '; stock.elements.name.dispatchEvent(new Event('input')); stock.elements.amount.value='0.75'; stock.elements.name.dispatchEvent(new Event('change')); stock.requestSubmit()");
+    assert.deepEqual(await ev("HCF.store.get().pantry.map(item=>[item.name,item.amount,item.unit])"),[['萝卜',750,'千克']]);
     await ev("document.querySelector('.stock-card[data-stock-id]').click(); document.querySelector('#stockForm [data-units]').click()");
     assert.equal(await ev("document.querySelector('dialog[open] .wheel-column').getAttribute('aria-valuetext')"),'千克');
     await ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))");
@@ -773,6 +780,8 @@ test('inline food suggestions and illustrated categories replace Android native 
     assert.match(await ev("document.querySelector('.garden-amount small').textContent"),/余 3个/);
     assert.equal(await ev("HCF.store.get().pantry[0].amount"),5000);
     assert.equal(await ev("HCF.views.pantry.iconFor({name:'车厘子'})"),'cherry');
+    assert.deepEqual(await ev("['西兰花','玉米馒头','水面筋','包菜','甜玉米','秋葵','紫菜'].map(name=>HCF.views.pantry.iconFor({name}))"),
+      ['broccoli','corn-bun','wheat-gluten','round-cabbage','sweet-corn','okra','laver']);
     assert.equal(await ev("HCF.domain.pantry.categoryFor({name:'车厘子'})"),'水果');
     await click('#closeSheetBtn');
     await click('.bottom-nav [data-route=pantry]');
