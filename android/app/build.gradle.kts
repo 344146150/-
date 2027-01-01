@@ -24,8 +24,8 @@ android {
         applicationId = "com.hunaochufang.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 21
-        versionName = "1.1.4"
+        versionCode = 22
+        versionName = "1.1.5"
         val project = providers.environmentVariable("HCF_UPDATE_PROJECT").orNull.orEmpty()
         require(project.isEmpty() || project.matches(Regex("[a-z0-9]{20}")))
         buildConfigField("String", "UPDATE_PROJECT", "\"$project\"")

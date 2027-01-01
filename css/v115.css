@@ -1,0 +1,20 @@
+/* 1.1.5 · Dish amounts and cook grams */
+#dishPage .prep-rows{grid-template-columns:1fr}
+#dishPage .prep-row{grid-template-columns:minmax(0,1fr) 62px 20px 26px;gap:4px}
+#dishPage .prep-amount{min-width:0;text-align:right;font-weight:700}
+#dishPage .prep-amount::placeholder{font-weight:400;opacity:.55}
+#dishPage .prep-unit{font-size:12px;color:#4f5c3c;text-align:left;white-space:nowrap}
+#dishPage .detail-hint{font-size:11px;line-height:1.6;color:var(--muted);margin:9px 2px 0}
+
+#view-cook .cook-grams{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:12px}
+#view-cook .cook-grams [data-grams-toggle]{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:0;min-height:22px;font-size:12px;color:var(--muted);text-align:left}
+#view-cook .cook-grams [data-grams-toggle][aria-pressed="true"]{color:var(--ink);font-weight:700}
+#view-cook .cook-grams .cook-grams-switch{width:28px;height:16px;border-radius:999px;background:#ded8cd;position:relative;transition:background .2s}
+#view-cook .cook-grams .cook-grams-switch:after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #00000022;transition:transform .2s}
+#view-cook .cook-grams [data-grams-toggle][aria-pressed="true"] .cook-grams-switch{background:var(--accent)}
+#view-cook .cook-grams [data-grams-toggle][aria-pressed="true"] .cook-grams-switch:after{transform:translateX(12px)}
+#view-cook .cook-grams .cook-grams-field{display:inline-flex;align-items:center;gap:3px}
+#view-cook .cook-grams .cook-grams-field[hidden]{display:none}
+#view-cook .cook-grams [data-grams-input]{min-width:25px;max-width:10ch;appearance:textfield;border:0;background:none;text-align:right;font:650 15px Arial;padding:0;color:var(--ink)}
+#view-cook .cook-grams [data-grams-input]::placeholder{color:var(--muted);opacity:1}
+#view-cook .cook-grams .cook-unit{background:none;border-radius:0;min-width:0;min-height:0;height:auto;padding:0;font-size:13px;color:var(--ink)}

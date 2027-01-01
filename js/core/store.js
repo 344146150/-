@@ -288,11 +288,14 @@
   function normalizeCookDraft(raw) {
     const source = raw && typeof raw === 'object' ? raw : {};
     const kcal = safeIntegerOrNull(source.kcal);
+    const grams = safeIntegerOrNull(source.grams);
     return {
       checked: Boolean(source.checked),
       kcal: kcal !== null && kcal >= 0 ? kcal : null,
       kcalTouched: Boolean(source.kcalTouched),
       customRows: Boolean(source.customRows),
+      grams: grams !== null && grams >= 0 ? grams : null,
+      gramsOn: Boolean(source.gramsOn),
       ingredients: Array.isArray(source.ingredients) ? source.ingredients.map(row => {
         const item = normalizeSnapshotItem(row);
         if (row && row.amount === null) item.amount = null;

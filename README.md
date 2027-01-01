@@ -6,6 +6,7 @@
 
 - 点菜、荤素搭配等分类、收藏与菜品搜索
 - 食材库存分组、组内排序与菜谱管理
+- 编辑菜品时逐项填写原材料用量；第一次填写就同步扣掉小菜园里的对应库存
 - 写新菜时从小菜园点选食材并预览剩余量。保存后扣减普通食材，常备食材免扣。首次在本机做饭只补扣超出部分，少用不自动退回。预扣记录随本地 ZIP 备份保存，暂不跨设备同步。
 - 确认吃完后按日记餐，可编辑菜名、日期、时间、热量和原料
 - 按库存缺口生成购物清单
@@ -13,7 +14,13 @@
 - 可选的两人实时同步（自建 Supabase）
 - 启动时通过 Supabase 检查更新，GitHub Release 备用
 
-当前本地版本为 `1.1.4`（versionCode `21`），安装包在 `dist/`。已发布版本见 [Releases](https://github.com/344146150/-/releases/latest)。
+当前本地版本为 `1.1.5`（versionCode `22`），安装包在 `dist/`。已发布版本见 [Releases](https://github.com/344146150/-/releases/latest)。
+
+## 1.1.5 菜品用量与本次总重
+
+- 点菜页打开菜品编辑面板，每道原材料后面都有用量输入框和单位，点数字用键盘填写；只填名称也可以保存，原有用量保持不变。
+- 给一道菜新添加原材料并填写用量时，会同步从小菜园扣除对应库存；之后只修改用量不再重复扣库存。常备食材和不在小菜园里的食材不扣，库存不足时保存会被拦下并提示。
+- 做饭页每道菜新增「本次总重」开关，默认关闭。打开后填写这道菜本次的总克重，热量按总重乘每百克热量计算，各原材料用量仍然用于扣库存。开关和数值跟着做饭草稿保存，刷新不丢。
 
 ## 1.1.4 小菜园
 
@@ -81,7 +88,7 @@ Pop-Location
 需要 Node.js 20+；浏览器测试还需要本机 Chrome（可用环境变量 `CHROME_PATH` 指定）。
 
 ```powershell
-node --test test/*.test.js tests/*-domain.test.mjs tests/w5-backup.test.mjs tests/v008-ui.test.mjs tests/health-ui.test.mjs
+node --test test/*.test.js tests/*-domain.test.mjs tests/w5-backup.test.mjs tests/v008-ui.test.mjs tests/health-ui.test.mjs tests/v115-ui.test.mjs
 ```
 
 ## 更新机制

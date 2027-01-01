@@ -64,7 +64,15 @@
         ingredients.push({ name, unit: name === '鸡蛋' ? '个' : '克', amount: 0 });
         continue;
       }
-      if (!amountText) return { ok: false, code: 'INGREDIENT_AMOUNT_REQUIRED', error: label + '请填写用量' };
+      if (!amountText) {
+        if (!opts.allowMissingAmount) return { ok: false, code: 'INGREDIENT_AMOUNT_REQUIRED', error: label + '请填写用量' };
+        const fallbackUnit = unit || (name === '鸡蛋' ? '个' : '克');
+        if (ingredients.some(item => item.name === name && item.unit === fallbackUnit)) {
+          return { ok: false, code: 'INGREDIENT_DUPLICATE', error: label + '与前面的原料重复，请合并用量' };
+        }
+        ingredients.push({ name: name, unit: fallbackUnit, amount: 0 });
+        continue;
+      }
       if (!unit) return { ok: false, code: 'INGREDIENT_UNIT_REQUIRED', error: label + '请填写单位' };
       let amount;
       if (Number.isSafeInteger(row.amount) && row.amountText === undefined) amount = row.amount;
@@ -166,6 +174,49 @@
     return saved;
   }
 
+  // The detail editor only knows the ingredient names, so keep the stored amount unless a new one is typed.
+  function mergeDetailIngredients(recipe, rows) {
+    const parsed = parseIngredientRows(rows, { allowEmpty: true, allowEmptyRows: true, allowMissingAmount: true });
+    if (!parsed.ok) return parsed;
+    const previous = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
+    const ingredients = parsed.value.map(function (item) {
+      if (item.amount > 0) return { name: item.name, unit: item.unit, amount: item.amount };
+      const old = previous.find(function (row) { return row.name === item.name; });
+      if (old) return { name: item.name, unit: old.unit, amount: old.amount };
+      return { name: item.name, unit: item.unit, amount: 0 };
+    });
+    return { ok: true, value: ingredients };
+  }
+
+  // Brand new ingredients take their amount out of the garden the first time the amount is filled in.
+  function planGardenDeductions(model, recipe, previousIngredients, nextIngredients) {
+    const plan = [];
+    const known = new Set((previousIngredients || []).map(function (row) { return row.name; }));
+    const prepaid = new Set((recipe.prepaid || []).map(function (row) { return row.name + '|' + row.unit; }));
+    for (const item of nextIngredients) {
+      if (!item.amount) continue;
+      if (known.has(item.name)) continue;
+      if (prepaid.has(item.name + '|' + item.unit)) continue;
+      const stock = model.pantry.find(function (entry) { return entry.name === item.name && entry.unit === item.unit; });
+      if (!stock || stock.staple) continue;
+      if (!Number.isSafeInteger(stock.amount) || stock.amount < item.amount) {
+        return { ok: false, code: 'STOCK_NOT_ENOUGH', error: item.name + '库存不足，请减少用量' };
+      }
+      plan.push({ stock: stock, item: item });
+    }
+    return { ok: true, value: plan };
+  }
+
+  function applyGardenDeductions(recipe, plan) {
+    if (!plan.length) return;
+    const prepaid = Array.isArray(recipe.prepaid) ? recipe.prepaid.slice() : [];
+    plan.forEach(function (entry) {
+      entry.stock.amount -= entry.item.amount;
+      prepaid.push({ name: entry.item.name, unit: entry.item.unit, amount: entry.item.amount });
+    });
+    recipe.prepaid = prepaid;
+  }
+
   function upsert(model, input, editingId) {
     const result = validateInput(input);
     if (!result.ok) return result;
@@ -228,12 +279,14 @@
       rating = ratingResult.value;
     }
     let ingredients = recipe.ingredients;
+    let deductions = null;
     if (Object.prototype.hasOwnProperty.call(source, 'ingredients')) {
-      const parsed = parseIngredientRows(source.ingredients, { allowEmpty: true, allowEmptyRows: true });
-      if (!parsed.ok) return parsed;
-      // The details form only submits names. Keep quantities from the garden picker.
-      ingredients = parsed.value.map(item => item.amount ? item :
-        recipe.ingredients.find(old => old.name === item.name) || item);
+      const merged = mergeDetailIngredients(recipe, source.ingredients);
+      if (!merged.ok) return merged;
+      const plan = planGardenDeductions(model, recipe, recipe.ingredients, merged.value);
+      if (!plan.ok) return plan;
+      ingredients = merged.value;
+      deductions = plan.value;
     }
     let steps = recipe.steps || [];
     if (Object.prototype.hasOwnProperty.call(source, 'steps')) {
@@ -254,6 +307,7 @@
     recipe.kcalPer100g = kcalPer100g;
     recipe.rating = rating;
     recipe.ingredients = ingredients;
+    applyGardenDeductions(recipe, deductions || []);
     recipe.steps = steps;
     recipe.summary = ingredients.map(function (item) { return item.name; }).join(' · ');
     return { ok: true, item: recipe };

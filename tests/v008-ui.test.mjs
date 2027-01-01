@@ -259,7 +259,9 @@ test('v0.0.8 fixed layout, merged hero, 0.0.5 dish cards, tab highlight and full
     assert.ok(await ev("document.querySelector('.preview-body ul').hidden"));
     await ev("document.querySelector('[data-edit-dish]').click()");
     await sleep(280);
-    assert.equal(await ev("document.querySelectorAll('[data-prep-unit],[data-prep-amount]').length"),0);
+    assert.equal(await ev("document.querySelectorAll('#dishPage [data-prep-row]').length"),3);
+    assert.equal(await ev("document.querySelectorAll('#dishPage [data-prep-amount]').length"),3);
+    assert.deepEqual(await ev("[...document.querySelectorAll('#dishPage [data-prep-unit]')].map((u) => u.textContent)"),['克','个','克']);
     await drag(page,'#dishPage .rating-stars',[.05,.5],[.65,.5]);
     assert.equal(await ev("document.querySelector('[data-detail-form]').dataset.ratingValue"),'3.5');
     await shot(page,'detail');

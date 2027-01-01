@@ -5,7 +5,7 @@
   const back = '<svg width="29" height="24" viewBox="0 0 29 24" aria-hidden="true"><path d="M10 3H25Q27 3 27 5V19Q27 21 25 21H10L2 12Z" fill="currentColor"/><path d="M13 8L21 16M21 8L13 16" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round"/></svg>';
 
   function open(input) {
-    const title = input.dataset.ingName ? input.dataset.ingName + ' · 本次用量' : input.dataset.pad;
+    const title = input.dataset.padTitle || (input.dataset.ingName ? input.dataset.ingName + ' · 本次用量' : input.dataset.pad);
     const unit = input.dataset.ingUnit || input.form?.elements.unit?.value ||
       (title.includes('热量') ? 'kcal' : /重量|克重/.test(title) ? '克' : '');
     const dialog = HCF.app.sheet(title,

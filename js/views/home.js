@@ -111,12 +111,38 @@
     return '<button type="button" class="add-btn" data-add="' + esc(recipeId) + '" aria-label="加入做饭清单">＋</button>';
   }
 
+  function prepUnit(name, fallback) {
+    const stock = store.get().pantry.find(function (item) { return item.name === name; });
+    if (stock && stock.unit) return stock.unit;
+    if (name === '鸡蛋') return '个';
+    return fallback || '克';
+  }
+
   function prepRowHTML(item) {
     const value = item || {};
+    const unit = value.unit || prepUnit(value.name || '', '克');
+    const amount = value.amount ? decimal.format(value.amount) : '';
+    const label = value.name || '原料';
     return '<div class="prep-row" data-prep-row>' +
       '<input class="prep-name" data-prep-name data-food placeholder="原料" aria-label="原料名称" autocomplete="off" value="' + esc(value.name || '') + '">' +
+      '<input class="prep-amount" data-prep-amount type="number" readonly inputmode="none" aria-haspopup="dialog" data-pad="原料用量" data-pad-title="' + esc(label) + ' · 用量" data-ing-unit="' + esc(unit) + '" min="0" max="999999" step="0.001" placeholder="用量" aria-label="' + esc(label) + '用量" value="' + esc(amount) + '">' +
+      '<span class="prep-unit" data-prep-unit>' + esc(unit) + '</span>' +
       '<button type="button" class="prep-remove" data-remove-prep aria-label="移除原料">×</button>' +
     '</div>';
+  }
+
+  function syncPrepUnit(row) {
+    if (!row) return;
+    const nameInput = row.querySelector('[data-prep-name]');
+    const unitLabel = row.querySelector('[data-prep-unit]');
+    const amountInput = row.querySelector('[data-prep-amount]');
+    if (!nameInput || !unitLabel || !amountInput) return;
+    const name = nameInput.value.trim();
+    const unit = prepUnit(name, unitLabel.textContent.trim() || '克');
+    unitLabel.textContent = unit;
+    amountInput.dataset.ingUnit = unit;
+    amountInput.dataset.padTitle = (name || '原料') + ' · 用量';
+    amountInput.setAttribute('aria-label', (name || '原料') + '用量');
   }
 
   function stepRowHTML(text, index) {
@@ -165,6 +191,7 @@
           '<div class="detail-list-head"><strong>原材料</strong><button type="button" class="ghost-btn detail-add-btn" data-add-prep>＋ 添加</button></div>' +
           '<div class="prep-rows" data-prep-rows>' + prepRows + '</div>' +
           '<p class="detail-empty" data-prep-empty' + prepEmpty + '>还没有原材料，点“＋ 添加”补充原料名称。</p>' +
+          '<p class="detail-hint">每道原材料都可以填写用量；第一次填写的用量会同步从小菜园扣除，之后只改用量不会再扣库存。</p>' +
         '</div>' +
         '<div class="detail-list-block">' +
           '<div class="detail-list-head"><strong>做菜流程</strong><button type="button" class="ghost-btn detail-add-btn" data-add-step>＋ 添加步骤</button></div>' +
@@ -549,8 +576,12 @@
     const id = form.dataset.detailForm;
     const ratingRaw = form.dataset.ratingValue;
     const ingredients = Array.from(form.querySelectorAll('[data-prep-row]')).map(function (row) {
+      const unitLabel = row.querySelector('[data-prep-unit]');
+      const amountInput = row.querySelector('[data-prep-amount]');
       return {
-        name: row.querySelector('[data-prep-name]').value
+        name: row.querySelector('[data-prep-name]').value,
+        unit: unitLabel ? unitLabel.textContent.trim() : '克',
+        amountText: amountInput ? amountInput.value : ''
       };
     });
     const steps = Array.from(form.querySelectorAll('[data-step-row] [data-step-input]')).map(function (input) {
@@ -626,6 +657,10 @@
       if (!form) return;
       event.preventDefault();
       saveDetailForm(form);
+    });
+    view.addEventListener('input', function (event) {
+      const nameInput = event.target.closest('[data-prep-name]');
+      if (nameInput) syncPrepUnit(nameInput.closest('[data-prep-row]'));
     });
     view.addEventListener('keydown', function (event) {
       if (event.key !== 'Enter' && event.key !== ' ') return;

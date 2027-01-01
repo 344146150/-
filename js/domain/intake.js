@@ -97,14 +97,19 @@
     return null;
   }
 
-  function calculate(model, recipe, rows) {
-    if (!rows.length || rows.some(row => !row.name || !Number.isSafeInteger(row.amount) || row.amount < 0)) return null;
+  function calculate(model, recipe, rows, totalGrams) {
+    const byTotal = Number.isSafeInteger(totalGrams) && totalGrams > 0;
+    if (!byTotal && (!rows.length || rows.some(row => !row.name || !Number.isSafeInteger(row.amount) || row.amount < 0))) return null;
     let grams = 0;
-    for (const row of rows) {
-      const factor = gramsPerUnit(model, row.name, row.unit);
-      if (!row.amount) continue;
-      if (!factor) return null;
-      grams += row.amount * factor;
+    if (byTotal) {
+      grams = totalGrams;
+    } else {
+      for (const row of rows) {
+        const factor = gramsPerUnit(model, row.name, row.unit);
+        if (!row.amount) continue;
+        if (!factor) return null;
+        grams += row.amount * factor;
+      }
     }
     if (!Number.isSafeInteger(recipe.kcalPer100g)) return null;
     const result = Math.round(grams * recipe.kcalPer100g / (100 * decimal.SCALE));
@@ -262,7 +267,7 @@
       }
       const ingredients = snapshotIngredients(rows.filter(item => item.amount != null));
       if (!ingredients.ok) return { ok: false, code: 'INGREDIENT_INVALID', error: ingredients.error };
-      const kcal = source.fromCart ? calculate(model, recipe, rows) : dish.kcal;
+      const kcal = source.fromCart ? calculate(model, recipe, rows, dish.grams) : dish.kcal;
       if (!(source.fromCart && kcal === null) && (!Number.isSafeInteger(kcal) || kcal < 0 || kcal > MAX_KCAL)) {
         return { ok: false, code: 'KCAL_REQUIRED', error: '无效热量' };
       }

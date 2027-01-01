@@ -22,7 +22,7 @@
   function ensureDraft(model, id) {
     if (!model.prefs.cookDraft || typeof model.prefs.cookDraft !== 'object') model.prefs.cookDraft = {};
     if (!model.prefs.cookDraft[id]) {
-      model.prefs.cookDraft[id] = { checked: false, kcal: null, kcalTouched: false, ingredients: [] };
+      model.prefs.cookDraft[id] = { checked: false, kcal: null, kcalTouched: false, ingredients: [], grams: null, gramsOn: false };
     }
     return model.prefs.cookDraft[id];
   }
@@ -87,6 +87,19 @@
     </div>`;
   }
 
+  function gramsHTML(draft) {
+    const on = Boolean(draft && draft.gramsOn);
+    const value = draft && draft.grams != null ? decimal.format(draft.grams) : '';
+    return `<div class="cook-grams">
+      <button type="button" data-grams-toggle aria-pressed="${on}"><span class="cook-grams-switch" aria-hidden="true"></span>本次总重</button>
+      <span class="cook-grams-field"${on ? '' : ' hidden'}>
+        <input type="number" readonly inputmode="none" aria-haspopup="dialog" data-pad="本次总重" data-ing-unit="克" data-grams-input
+          aria-label="本次总重（克）" min="0" max="999999" step="0.001" placeholder="总重" value="${value}">
+        <span class="cook-unit">克</span>
+      </span>
+    </div>`;
+  }
+
   function cardHTML(model, recipe) {
     const draft = model.prefs.cookDraft[recipe.id];
     const rows = ingredientRows(model, recipe, draft);
@@ -106,6 +119,7 @@
         <div class="prep-tabs"><button type="button" data-prep="0" aria-pressed="true">食材用量</button><button type="button" data-prep="1" aria-pressed="false">烹饪步骤</button><button type="button" class="text-btn" data-extra>＋ 加食材</button></div>
         <section class="cook-block">
           <div class="cook-ing-list">${rows.map(rowHTML).join('')}</div>
+          ${gramsHTML(draft)}
           <p class="cook-note"></p>
         </section>
         <section class="cook-block" hidden>${stepsHTML(recipe)}</section>
@@ -248,23 +262,38 @@
       if (parsed.value && !intake.gramsPerUnit(model, name, unit)) unknown.push(name);
       ingredients.push({name, unit, amount: parsed.ok ? parsed.value : null});
     }
-    const kcal = intake.calculate(model, recipe, ingredients);
+    const toggle = card.querySelector('[data-grams-toggle]');
+    const gramsInput = card.querySelector('[data-grams-input]');
+    const gramsOn = Boolean(toggle) && toggle.getAttribute('aria-pressed') === 'true';
+    const parsedGrams = gramsInput ? parseAmount(gramsInput.value) : { ok: false };
+    const gramsValue = parsedGrams.ok ? parsedGrams.value : null;
+    if (gramsInput) gramsInput.style.width = Math.max(1, gramsInput.value.length) + 'ch';
+    const grams = gramsOn ? gramsValue : null;
+    const kcal = intake.calculate(model, recipe, ingredients, grams);
     card.querySelector('.cook-total').textContent = calorieText(kcal);
     card.dataset.calories = kcal ?? '';
     if(save) refreshHero();
-    card.querySelector('.cook-note').textContent = invalid ? '数量最多保留三位小数，范围 0～999999' :
-      unknown.length ? '点单位设置每单位克重：' + unknown.join('、') :
-      !ingredients.length ? '可临时添加原材料，仅用于这一次做饭。' :
-      ingredients.some(row => row.amount === null) ? '用量可留空，全部填写后计算热量。' :
-      recipe.kcalPer100g === null ? '在菜品详情填写每百克热量后即可计算。' :
-      kcal === null ? '热量超出范围，请核对用量。' : intake.per100Text(recipe);
+    const gramsFilled = Boolean(gramsOn && grams);
+    let note = '';
+    if (invalid) note = '数量最多保留三位小数，范围 0～999999';
+    else if (gramsOn && !gramsFilled) note = '填写本次总重后按总重计算热量。';
+    else if (gramsFilled && kcal !== null) note = '按本次总重计算热量，食材用量用于扣库存。';
+    else if (gramsFilled && recipe.kcalPer100g === null) note = '在菜品详情填写每百克热量后即可计算。';
+    else if (gramsFilled && kcal === null) note = '热量超出范围，请核对用量。';
+    else if (unknown.length) note = '点单位设置每单位克重：' + unknown.join('、');
+    else if (!ingredients.length) note = '可临时添加原材料，仅用于这一次做饭。';
+    else if (ingredients.some(row => row.amount === null)) note = '用量可留空，全部填写后计算热量。';
+    else if (recipe.kcalPer100g === null) note = '在菜品详情填写每百克热量后即可计算。';
+    else if (kcal === null) note = '热量超出范围，请核对用量。';
+    else note = intake.per100Text(recipe);
+    card.querySelector('.cook-note').textContent = note;
     const checked = card.querySelector('[data-cook-check]').checked;
     if (save) {
       const draft = ensureDraft(model, recipeId);
-      Object.assign(draft, {checked, ingredients, customRows:true});
+      Object.assign(draft, {checked, ingredients, customRows:true, grams: gramsValue, gramsOn});
       if (!store.save()) HCF.app.toast('草稿未保存，请检查存储空间');
     }
-    return { recipeId, ingredients, invalid, checked };
+    return { recipeId, ingredients, invalid, checked, grams };
   }
 
   // The room's first seat percentage travels in the immutable ID for compatibility with v1.0 servers.
@@ -273,7 +302,7 @@
     if (!cards.length) return;
     const dishes = [];
     for (const card of cards) {
-      const {recipeId, ingredients, invalid, checked} = readCard(card, false);
+      const {recipeId, ingredients, invalid, checked, grams} = readCard(card, false);
       if (!checked) return HCF.app.toast('请先勾选吃完每一道菜');
       if (invalid) {
         setOpen(card, true);
@@ -281,7 +310,7 @@
         invalid.focus();
         return HCF.app.toast('请检查原材料用量');
       }
-      dishes.push({recipeId, ingredients});
+      dishes.push({recipeId, ingredients, grams});
     }
     const next = store.util.clone(store.get());
     const result = intake.confirmDishes(next, {fromCart:true, dishes});
@@ -482,6 +511,13 @@
       else if (target.closest('.cook-toggle')) {
         setOpen(card, !card.classList.contains('expanded'));
         toggleLabel();
+      } else if (target.closest('[data-grams-toggle]')) {
+        const button = target.closest('[data-grams-toggle]');
+        const on = button.getAttribute('aria-pressed') !== 'true';
+        button.setAttribute('aria-pressed', String(on));
+        const field = card.querySelector('.cook-grams-field');
+        if (field) field.hidden = !on;
+        readCard(card);
       } else if (target.closest('[data-unit]')) pickUnit(card, target.closest('[data-unit]'));
       else if (target.closest('[data-extra]')) addExtra(card);
     });
